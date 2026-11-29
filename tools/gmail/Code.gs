@@ -145,9 +145,9 @@ function textesAvis(a) {
   var lien = SITE + '/?avis=' + encodeURIComponent(a.jeton) + (l !== 'fr' ? '&lang=' + l : '');
   var nom = (a.nom || '').trim();
   var quoi = {
-    fr: {gite: 'votre séjour au gîte de la Bôve', appart: 'votre séjour à l’appartement de la Bôve', mariage: 'votre mariage au Château de la Bôve', seminaire: 'votre séminaire au Château de la Bôve'},
-    en: {gite: 'your stay at the Bôve cottage', appart: 'your stay at the Bôve apartment', mariage: 'your wedding at the Château de la Bôve', seminaire: 'your seminar at the Château de la Bôve'},
-    es: {gite: 'su estancia en la casa rural de la Bôve', appart: 'su estancia en el apartamento de la Bôve', mariage: 'su boda en el Château de la Bôve', seminaire: 'su seminario en el Château de la Bôve'}
+    fr: {gite: 'votre séjour à la Maison de la Bôve', appart: 'votre séjour à l’appartement de la Bôve', mariage: 'votre mariage au Château de la Bôve', seminaire: 'votre séminaire au Château de la Bôve'},
+    en: {gite: 'your stay at the Maison de la Bôve', appart: 'your stay at the Bôve apartment', mariage: 'your wedding at the Château de la Bôve', seminaire: 'your seminar at the Château de la Bôve'},
+    es: {gite: 'su estancia en la Maison de la Bôve', appart: 'su estancia en el apartamento de la Bôve', mariage: 'su boda en el Château de la Bôve', seminaire: 'su seminario en el Château de la Bôve'}
   }[l][a.type] || {fr: 'votre venue au Château de la Bôve', en: 'your visit to the Château de la Bôve', es: 'su visita al Château de la Bôve'}[l];
   if (l === 'en') return {lien: lien, sujet: 'Thank you for ' + quoi, titre: 'Thank you' + (nom ? ', ' + nom : ''),
     p1: 'We hope you enjoyed ' + quoi + '.', p2: 'Would you have a minute to leave us a review? It will help others discover us.',

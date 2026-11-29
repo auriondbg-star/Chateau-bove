@@ -15,7 +15,7 @@ export function setEnv(e: Env) { env = e; }
 
 // ---------- règles du site (identiques à index.html) ----------
 export const LOGEMENTS: Record<string, { nom: string; min: number; max: number }> = {
-  gite: { nom: 'Gîte de la Bôve', min: 6, max: 11 },
+  gite: { nom: 'Maison de la Bôve', min: 6, max: 14 },
   appart: { nom: 'Appartement de la Bôve', min: 2, max: 4 },
 };
 // Conditions d'annulation : plus de 7 jours avant l'arrivée, 90 % remboursés ; à 7 jours ou moins, 40 % remboursés.

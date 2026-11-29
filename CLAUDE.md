@@ -37,6 +37,10 @@ L'espace propriétaire, les e-mails reçus, les mentions légales et la brochure
 - Images sous le premier écran en `loading="lazy"` ; images du livre chargées à l'approche de la partie Histoire.
 - Petits textes dorés : `var(--gilt-ink)` (lisible sur la pierre) ; `--gilt` reste pour les traits et décors.
 
+## Logements
+- Le grand logement est **La Maison de la Bôve** (14 voyageurs, 7 chambres, 3 salles de bain ; annonce Airbnb 1634763567542704563). Elle remplace l'ancien « Gîte de la Bôve » (11 pers.) sur le site, à la demande du propriétaire. La clé interne reste `gite` (données, calendriers, Supabase, paiement) : ne pas la renommer.
+- Photos `maison-1` à `maison-10` (reprises de l'annonce Airbnb) en plus des anciennes `gite-*` (même maison).
+
 ## Avis des clients
 - Table `avis` + fonctions `avis_*` / `cle_script` (fin de `supabase-schema.sql`, aussi seules dans `tools/supabase/ajout-avis.sql`, à coller une fois dans Supabase).
 - Chaque matin (10 h, Paris), le script Google `tools/gmail/Code.gs` (`envoyerDemandesAvis`, installé par `installerEnvoiQuotidien`) appelle `avis_a_envoyer` avec la clé `CLE_AVIS` : il crée les avis des demandes **confirmées** terminées la veille (jusqu'à 10 jours), envoie l'e-mail FR/EN/ES avec le lien `?avis=<jeton>`, puis `avis_envoye`. Le dernier jour est enregistré dans `fin` à la confirmation (sinon déduit).
