@@ -28,7 +28,7 @@ window.BOVE_EN = {
 
  // ---- le domaine ----
  "Une perspective à la française, ouverte sur la vallée": "A French-style vista, open to the valley",
- "Dans l'Aisne, à deux heures de Paris et trente-cinq minutes de Reims. Le château est inscrit au titre des Monuments historiques, tout comme son parc. Depuis la grille, une allée de gravier bordée de buis taillés mène tout droit à la façade. Derrière, la cour d'honneur domine la forêt à perte de vue. Le domaine vous est confié : l'allée, la cour et le parc pour les moments en plein air, et l'orangerie pour le dîner.": "In the Aisne, two hours from Paris and thirty-five minutes from Reims. The château is a listed Historic Monument, and so is its park. From the gates, a gravel avenue lined with clipped boxwood leads straight to the façade. Behind it, the main courtyard looks out over the forest as far as the eye can see. The estate is yours for the day: the avenue, the courtyard and the park for the open-air moments, and the orangery for dinner.",
+ "Dans l'Aisne, à deux heures de Paris et trente-cinq minutes de Reims. Le château est inscrit au titre des Monuments historiques, tout comme son parc. Depuis la grille, une allée de gravier bordée de buis taillés mène tout droit à la façade. Derrière, la cour d'honneur domine la forêt à perte de vue. Le domaine vous est confié : l'allée de buis pour la cérémonie laïque, la cour d'honneur pour le vin d'honneur, le parc pour les moments en plein air, et l'orangerie pour le dîner.": "In the Aisne, two hours from Paris and thirty-five minutes from Reims. The château is a listed Historic Monument, and so is its park. From the gates, a gravel avenue lined with clipped boxwood leads straight to the façade. Behind it, the main courtyard looks out over the forest as far as the eye can see. The estate is yours for the day: the boxwood avenue for the civil ceremony, the main courtyard for the drinks reception, the park for the open-air moments, and the orangery for dinner.",
  "Jusqu'à": "Up to",
  "Invités": "Guests",
  "2 h": "2 hrs",
@@ -40,14 +40,14 @@ window.BOVE_EN = {
  "Un décor de pierre et d'ardoise pour toutes vos photos": "A setting of stone and slate for all your photos",
  "La façade s'ordonne autour d'un avant-corps central coiffé d'un fronton sculpté et d'un balcon en fer forgé, sous un toit d'ardoise à la Mansart. Elle offre un fond idéal pour la photo de groupe sur la cour de gravier.": "The façade is arranged around a central projecting bay crowned with a carved pediment and a wrought-iron balcony, beneath a Mansard slate roof. It makes an ideal backdrop for the group photo on the gravel courtyard.",
  "Le château lui-même n'est pas ouvert à la réception : ce sont ses extérieurs qui vous accueillent, de l'allée de buis jusqu'à l'orangerie où se tient le dîner.": "The château itself is not open for receptions: you are welcomed in its grounds, from the boxwood avenue to the orangery where dinner is served.",
- "Découvrir les espaces": "Discover the spaces",
+ "Voir la galerie": "See the gallery",
 
  // ---- histoire ----
  "Histoire": "History",
  "Le château qui a donné son nom au Chemin des Dames": "The château that gave the Chemin des Dames its name",
  "Aujourd'hui": "Today",
  "Un lieu de fête et de mémoire.": "A place of celebration and remembrance.",
- "Le domaine ouvre ses extérieurs, sa chapelle et son orangerie aux mariages, à deux heures de Paris et trente-cinq minutes de Reims.": "The estate opens its grounds, its chapel and its orangery to weddings, two hours from Paris and thirty-five minutes from Reims.",
+ "Le domaine ouvre ses extérieurs et son orangerie aux mariages, à deux heures de Paris et trente-cinq minutes de Reims.": "The estate opens its grounds and its orangery to weddings, two hours from Paris and thirty-five minutes from Reims.",
  "Une allée, une façade, une forêt à perte de vue.": "An avenue, a façade, a forest as far as the eye can see.",
  "Aisne · 2 h de Paris": "Aisne · 2 hrs from Paris",
 

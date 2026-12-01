@@ -35,7 +35,7 @@ with sync_playwright() as p:
             ok(t + ' images du livre', pg.evaluate("[...document.querySelectorAll('.livre img')].slice(0,2).every(i=>i.complete&&i.naturalWidth>0)"))
             if w <= 1300:
                 pg.click('#burger'); pg.wait_for_timeout(900); ok(t + ' menu ouvert', pg.evaluate("!document.getElementById('drw').hidden"))
-                pg.click('#drw ul li:nth-child(6) a'); pg.wait_for_timeout(1200)
+                pg.click('#drw ul a[href="#logements"]'); pg.wait_for_timeout(1200)
                 ok(t + ' lien du menu', pg.evaluate("document.getElementById('drw').hidden&&Math.abs(document.getElementById('logements').getBoundingClientRect().top)<200"))
             pg.evaluate("document.getElementById('reserver').scrollIntoView()"); pg.wait_for_timeout(500)
             pg.click('#f button[type=submit]'); pg.wait_for_timeout(300)

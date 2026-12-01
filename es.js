@@ -28,7 +28,7 @@ window.BOVE_ES = {
 
  // ---- le domaine ----
  "Une perspective à la française, ouverte sur la vallée": "Una perspectiva a la francesa, abierta al valle",
- "Dans l'Aisne, à deux heures de Paris et trente-cinq minutes de Reims. Le château est inscrit au titre des Monuments historiques, tout comme son parc. Depuis la grille, une allée de gravier bordée de buis taillés mène tout droit à la façade. Derrière, la cour d'honneur domine la forêt à perte de vue. Le domaine vous est confié : l'allée, la cour et le parc pour les moments en plein air, et l'orangerie pour le dîner.": "En el Aisne, a dos horas de París y a treinta y cinco minutos de Reims. El castillo está inscrito como Monumento histórico, al igual que su parque. Desde la verja, una avenida de grava bordeada de bojes recortados lleva en línea recta hasta la fachada. Detrás, el patio de honor domina el bosque hasta donde alcanza la vista. La finca es suya durante el evento: la avenida, el patio y el parque para los momentos al aire libre, y la orangerie para la cena.",
+ "Dans l'Aisne, à deux heures de Paris et trente-cinq minutes de Reims. Le château est inscrit au titre des Monuments historiques, tout comme son parc. Depuis la grille, une allée de gravier bordée de buis taillés mène tout droit à la façade. Derrière, la cour d'honneur domine la forêt à perte de vue. Le domaine vous est confié : l'allée de buis pour la cérémonie laïque, la cour d'honneur pour le vin d'honneur, le parc pour les moments en plein air, et l'orangerie pour le dîner.": "En el Aisne, a dos horas de París y a treinta y cinco minutos de Reims. El castillo está inscrito como Monumento histórico, al igual que su parque. Desde la verja, una avenida de grava bordeada de bojes recortados lleva en línea recta hasta la fachada. Detrás, el patio de honor domina el bosque hasta donde alcanza la vista. La finca es suya durante el evento: la avenida de bojes para la ceremonia civil, el patio de honor para el cóctel, el parque para los momentos al aire libre, y la orangerie para la cena.",
  "Jusqu'à": "Hasta",
  "Invités": "Invitados",
  "2 h": "2 h",
@@ -40,14 +40,14 @@ window.BOVE_ES = {
  "Un décor de pierre et d'ardoise pour toutes vos photos": "Un decorado de piedra y pizarra para todas sus fotos",
  "La façade s'ordonne autour d'un avant-corps central coiffé d'un fronton sculpté et d'un balcon en fer forgé, sous un toit d'ardoise à la Mansart. Elle offre un fond idéal pour la photo de groupe sur la cour de gravier.": "La fachada se organiza en torno a un cuerpo central saliente, coronado por un frontón esculpido y un balcón de hierro forjado, bajo un tejado de pizarra a la Mansart. Es un fondo ideal para la foto de grupo en el patio de grava.",
  "Le château lui-même n'est pas ouvert à la réception : ce sont ses extérieurs qui vous accueillent, de l'allée de buis jusqu'à l'orangerie où se tient le dîner.": "El interior del castillo no está abierto para las recepciones: les acogen sus exteriores, desde la avenida de bojes hasta la orangerie donde se sirve la cena.",
- "Découvrir les espaces": "Descubrir los espacios",
+ "Voir la galerie": "Ver la galería",
 
  // ---- histoire ----
  "Histoire": "Historia",
  "Le château qui a donné son nom au Chemin des Dames": "El castillo que dio su nombre al Chemin des Dames",
  "Aujourd'hui": "Hoy",
  "Un lieu de fête et de mémoire.": "Un lugar de fiesta y de memoria.",
- "Le domaine ouvre ses extérieurs, sa chapelle et son orangerie aux mariages, à deux heures de Paris et trente-cinq minutes de Reims.": "La finca abre sus exteriores, su capilla y su orangerie a las bodas, a dos horas de París y a treinta y cinco minutos de Reims.",
+ "Le domaine ouvre ses extérieurs et son orangerie aux mariages, à deux heures de Paris et trente-cinq minutes de Reims.": "La finca abre sus exteriores y su orangerie a las bodas, a dos horas de París y a treinta y cinco minutos de Reims.",
  "Une allée, une façade, une forêt à perte de vue.": "Una avenida, una fachada, un bosque hasta donde alcanza la vista.",
  "Aisne · 2 h de Paris": "Aisne · a 2 h de París",
 
