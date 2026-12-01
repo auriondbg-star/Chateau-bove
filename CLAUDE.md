@@ -48,6 +48,10 @@ L'espace propriétaire, les e-mails reçus, les mentions légales et la brochure
 - Partie publique `#avc` « Ils ont séjourné au domaine » : **cachée tant qu'aucun avis n'est publié** (demande du propriétaire). Ne pas la confondre avec `#avis`, le bloc des avis Airbnb des logements.
 - Démonstration : `?avis=demo`.
 
+## Référencement Google
+- `robots.txt` et `sitemap.xml` (pages FR/EN/ES et mentions légales) pour Google.
+- `google6bb959c04d5654b2.html` : preuve de propriété pour Google Search Console (compte du château). **Ne jamais supprimer.**
+
 ## Tests
 - `python3 tools/tester-site.py` (serveur local sur le port 8765) : galerie, livre, menu, formulaires, 3 langues, 3 tailles d'écran, sans rien envoyer. Doit finir par « 0 échec(s) ».
 
