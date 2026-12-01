@@ -62,3 +62,7 @@ L'espace propriétaire, les e-mails reçus, les mentions légales et la brochure
 - Le nom du propriétaire n'apparaît jamais sur le site (ce fichier est lui aussi public : n'y mettre aucun nom).
 - Aucun siècle mentionné ; « duchesse de Narbonne » sans « -Lara ».
 - Chaque envoi sur `main` est publié automatiquement par Cloudflare Pages.
+
+## Brochure (dépliant PDF)
+- `brochure-chateau-de-la-bove.pdf` est fabriquée depuis `tools/brochure/depliant.html` (A4 paysage, 2 pages de 3 volets, polices Inter et TeX Gyre Pagella), imprimée en PDF avec Chromium (Playwright, `page.pdf`, fond imprimé).
+- Pas d'orangerie (elle n'existe pas encore) ni de cérémonie religieuse : demande du propriétaire (01/12/2026).

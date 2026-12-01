@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Château de la Bôve, dépliant</title>
+<style>
+@font-face{font-family:Pagella;src:url(file:///usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-regular.otf)}
+@font-face{font-family:Pagella;font-style:italic;src:url(file:///usr/share/texmf/fonts/opentype/public/tex-gyre/texgyrepagella-italic.otf)}
+@page{size:297mm 210mm;margin:0}
+:root{--stone:#EDECE6;--ink:#1E2622;--muted:#4E5752;--green:#2B4A33;--gold:#A8843F;--gold-l:#D9C38E;--line:#C9CABE}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:297mm;height:210mm;display:grid;grid-template-columns:repeat(3,99mm);page-break-after:always;overflow:hidden;background:var(--stone)}
+.page:last-child{page-break-after:auto}
+.col{padding:12mm 10mm 10mm;display:flex;flex-direction:column;gap:4mm;position:relative;overflow:hidden}
+.lab{font-size:6.5pt;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-weight:500}
+h2{margin:0;font-family:Pagella,serif;font-weight:400;font-size:17pt;line-height:1.2}
+h3{margin:0;font-family:Pagella,serif;font-weight:400;font-size:12pt}
+p{margin:0;font-size:8pt;line-height:1.6}
+.ph{background:#fff;padding:2mm;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ph img{display:block;width:100%;object-fit:cover}
+/* page 1 */
+.ess{border-top:1px solid var(--line)}
+.ess div{display:grid;grid-template-columns:20mm 1fr;align-items:baseline;padding:3mm 0;border-bottom:1px solid var(--line)}
+.ess b{font-family:Pagella,serif;font-weight:400;font-size:14pt}
+.ess span{font-size:7.5pt;line-height:1.5}
+.dark{background:var(--green);color:#F4F3EC}
+.dark .lab{color:var(--gold-l)}
+.info{display:flex;flex-direction:column;gap:3.5mm}
+.info p{font-size:8.5pt}
+.cta{margin-top:auto;border:1px solid var(--gold-l);padding:4mm;text-align:center;display:flex;flex-direction:column;gap:2mm}
+.cta span:last-child{font-family:Pagella,serif;font-size:12pt;color:var(--gold-l)}
+.cover{padding:0;color:#F4F3EC}
+.cover img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 50%}
+.cover .sh{position:absolute;inset:0;background:linear-gradient(rgba(12,22,16,.62),rgba(12,22,16,.05) 34%,rgba(12,22,16,.05) 62%,rgba(12,22,16,.75))}
+.cover .top{position:relative;text-align:center;padding:12mm 8mm 0;display:flex;flex-direction:column;align-items:center;gap:2mm}
+.cover .top .lab{color:var(--gold-l)}
+.cover .t1{font-family:Pagella,serif;font-style:italic;font-size:20pt;line-height:1}
+.cover .t2{font-family:Pagella,serif;font-size:30pt;line-height:1}
+.cover hr{width:28mm;border:0;border-top:1px solid var(--gold-l);margin:3mm 0}
+.cover .mh{font-family:Pagella,serif;font-style:italic;font-size:9pt}
+.cover .bot{position:absolute;left:0;right:0;bottom:0;padding:0 8mm 8mm;text-align:center}
+.cover .bot p{font-family:Pagella,serif;font-style:italic;font-size:9.5pt;margin-bottom:5mm}
+.cover .fig{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(217,195,142,.6);padding-top:3mm}
+.cover .fig b{display:block;font-family:Pagella,serif;font-weight:400;font-size:15pt}
+.cover .fig small{font-size:5.5pt;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-l)}
+/* page 2 */
+.hist{border-left:1px solid var(--gold);padding-left:4mm;display:flex;flex-direction:column;gap:2.5mm}
+.hist p{font-size:7.5pt}
+.lieu{display:grid;grid-template-columns:24mm 1fr;gap:4mm;align-items:start}
+.lieu img{width:24mm;height:20mm;object-fit:cover;display:block}
+.lieu .lab{font-size:5.8pt}
+.lieu p{font-size:7.3pt;line-height:1.5}
+.lieu div{display:flex;flex-direction:column;gap:1mm}
+.orn{display:flex;align-items:center;justify-content:center;gap:3mm;color:var(--gold);font-size:7pt}
+.orn i{width:14mm;border-top:1px solid var(--gold)}
+.note{text-align:center;font-size:7.3pt;line-height:1.6;color:var(--muted)}
+.lg{display:grid;grid-template-columns:28mm 1fr;gap:4mm;align-items:center}
+.lg img{width:28mm;height:22mm;object-fit:cover;display:block}
+.lg p{font-size:7.3pt;line-height:1.45}
+.lg .pr{color:var(--gold);font-weight:500}
+.small{font-size:6.8pt;color:var(--muted);line-height:1.5}
+.inc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.inc li{display:flex;gap:3mm;align-items:center;font-size:7.5pt;padding:2.3mm 0;border-bottom:1px solid var(--line)}
+.inc li::before{content:"";width:2.4mm;height:2.4mm;border:1px solid var(--gold);transform:rotate(45deg);flex:none;margin-left:.6mm}
+</style>
+</head>
+<body>
+
+<div class="page">
+ <div class="col">
+  <span class="lab">L'essentiel</span>
+  <h2>Votre mariage au Château de la Bôve</h2>
+  <div class="ess">
+   <div><b>200</b><span>invités au maximum, dans un parc inscrit Monument historique</span></div>
+   <div><b>3</b><span>lieux : l'allée de buis, la cour d'honneur et le parc</span></div>
+   <div><b>18</b><span>couchages sur place pour vos proches, à la maison et à l'appartement</span></div>
+   <div><b>2 h</b><span>de Paris, 35 min de Reims, au cœur du Chemin des Dames</span></div>
+   <div><b>48 h</b><span>pour vous répondre et vous proposer une visite</span></div>
+  </div>
+  <div class="ph" style="margin-top:2mm"><img src="../../allee-nuages.jpg" style="height:52mm;object-position:50% 72%" alt=""></div>
+ </div>
+ <div class="col dark">
+  <span class="lab">Contact</span>
+  <h2>Venez découvrir le domaine</h2>
+  <p>Choisissez votre week-end sur notre site et demandez une visite : nous vous faisons découvrir l'allée de buis, la cour d'honneur et le parc.</p>
+  <div class="ph" style="background:#F4F0E2"><img src="../../facade.jpg" style="height:46mm;object-position:50% 40%" alt=""></div>
+  <div class="info">
+   <div><span class="lab">Adresse</span><p>Château de la Bôve<br>02860 Bouconville-Vauclair · Aisne</p></div>
+   <div><span class="lab">E-mail</span><p>chateaudelabove@gmail.com</p></div>
+   <div><span class="lab">Visites</span><p>Sur rendez-vous, toute l'année</p></div>
+  </div>
+  <div class="cta"><span class="lab">Demandez votre date en ligne</span><span>chateau-bove.pages.dev</span></div>
+ </div>
+ <div class="col cover">
+  <img class="bg" src="../../aerien-domaine-v2.jpg" alt="">
+  <div class="sh"></div>
+  <div class="top">
+   <span class="lab">Mariages &amp; réceptions · Aisne</span>
+   <span class="t1">Château</span>
+   <span class="t2">de la Bôve</span>
+   <hr>
+   <span class="mh">Château inscrit Monument historique</span>
+  </div>
+  <div class="bot">
+   <p>Un château classique au bout de son allée de buis,<br>posé sur la forêt.</p>
+   <div class="fig">
+    <div><small>Jusqu'à</small><b>200</b><small>Invités</small></div>
+    <div><small>&nbsp;</small><b>2 h</b><small>De Paris</small></div>
+    <div><small>&nbsp;</small><b>35 min</b><small>De Reims</small></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="page">
+ <div class="col">
+  <span class="lab">Le domaine</span>
+  <h2>Une perspective à la française, ouverte sur la vallée</h2>
+  <div class="ph"><img src="../../aerien-chateau-ete.jpg" style="height:50mm" alt=""></div>
+  <p>Depuis la grille, une allée de gravier bordée de buis taillés mène tout droit à la façade. Derrière, la cour d'honneur domine la forêt à perte de vue. Le domaine vous est confié pour la journée : l'allée de buis pour la cérémonie laïque, la cour d'honneur pour le vin d'honneur et le parc pour les moments en plein air.</p>
+  <span class="lab" style="margin-top:2mm">Un peu d'histoire</span>
+  <div class="hist">
+   <p>À la veille de la Révolution, la Bôve appartient à la duchesse de Narbonne. Mesdames Adélaïde et Victoire, filles de Louis XV, viennent si souvent lui rendre visite que leur route prend un nom resté dans l'histoire : <em>le Chemin des Dames</em>.</p>
+   <p>Détruit pendant la Grande Guerre, le château renaît de 1928 à 1933, sur le modèle de Champs-sur-Marne. Il est aujourd'hui inscrit Monument historique.</p>
+  </div>
+ </div>
+ <div class="col">
+  <span class="lab">Les espaces</span>
+  <h2>Trois lieux pour une même journée</h2>
+  <div class="lieu" style="margin-top:2mm"><img src="../../m/allee-buis.jpg" alt=""><div><span class="lab">Cérémonie laïque</span><h3>L'allée de buis</h3><p>Dans l'axe du château, la façade en toile de fond. De mai à septembre.</p></div></div>
+  <div class="lieu"><img src="../../m/aerien-cour.jpg" alt=""><div><span class="lab">Vin d'honneur</span><h3>La cour d'honneur</h3><p>En belvédère sur la forêt, au coucher du soleil.</p></div></div>
+  <div class="lieu"><img src="../../m/aerien-allee-v2.jpg" alt=""><div><span class="lab">Photos &amp; plein air</span><h3>Le parc</h3><p>Inscrit Monument historique, comme le château, et ouvert sur la vallée.</p></div></div>
+  <div class="orn"><i></i>✦<i></i></div>
+  <p class="note">Le domaine accueille aussi les séminaires,<br>en semaine comme le week-end, jusqu'à 200 personnes.</p>
+  <div class="ph" style="margin-top:auto"><img src="../../perspective-ciel.jpg" style="height:44mm;object-position:50% 60%" alt=""></div>
+ </div>
+ <div class="col">
+  <span class="lab">Votre séjour</span>
+  <h2>Loger vos proches à 500 m du château</h2>
+  <div class="lg"><img src="../../m/maison-1.jpg" alt=""><div><h3>La Maison</h3><p>14 voyageurs · 7 chambres · cheminée et jardin</p><p class="pr">À partir de 23 € / nuit / pers. · ★ 4,82</p></div></div>
+  <div class="lg"><img src="../../m/appart-3.jpg" alt=""><div><h3>L'Appartement</h3><p>4 voyageurs · poêle à bois · lumineux</p><p class="pr">À partir de 25 € / nuit / pers.</p></div></div>
+  <p class="small">Arrivée à partir de 14 h · draps et serviettes compris · parking gratuit · réservation en ligne.</p>
+  <span class="lab" style="margin-top:1mm">Inclus dans la location</span>
+  <ul class="inc">
+   <li>Le site et ses extérieurs</li>
+   <li>L'allée de buis, la cour d'honneur et le parc</li>
+   <li>Une liste de traiteurs et prestataires partenaires</li>
+  </ul>
+  <div class="ph"><img src="../../m/aerien-parc-v2.jpg" style="height:40mm" alt=""></div>
+  <p class="small">Tarifs sur demande, selon la saison et le nombre d'invités.</p>
+ </div>
+</div>
+</body>
+</html>
