@@ -196,7 +196,7 @@ grant execute on function public.cle_script() to authenticated;
 grant execute on function public.avis_a_envoyer(text), public.avis_envoye(text, text) to anon, authenticated;
 grant execute on function public.avis_info(uuid), public.avis_deposer(uuid, int, text, text, boolean), public.avis_publies() to anon, authenticated;
 
--- Visites du site : un simple compteur par jour, sans cookie ni adresse IP.
+-- Nombre de vues du site : un simple compteur par jour, sans cookie ni adresse IP.
 create table if not exists public.visites (
   jour   date not null,
   langue text not null check (langue in ('fr','en','es')),
@@ -210,7 +210,7 @@ grant select on public.visites to authenticated;
 drop policy if exists visites_lire on public.visites;
 create policy visites_lire on public.visites for select to authenticated using (public.est_equipe());
 
--- Appelée par le site à la première page vue d'une visite (une fois par onglet ouvert).
+-- Appelée par le site à chaque ouverture : une vue.
 create or replace function public.visite_compter(p_langue text, p_source text) returns void
 language plpgsql security definer set search_path = public as $$
 begin

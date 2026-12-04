@@ -1,4 +1,4 @@
--- Visites du site : un simple compteur par jour, sans cookie, sans adresse IP, sans rien qui identifie un visiteur.
+-- Nombre de vues du site : un simple compteur par jour, sans cookie, sans adresse IP, sans rien qui identifie un visiteur.
 -- À coller une fois dans Supabase › SQL Editor › New query, puis Run.
 create table if not exists public.visites (
   jour   date not null,
@@ -13,7 +13,7 @@ grant select on public.visites to authenticated;
 drop policy if exists visites_lire on public.visites;
 create policy visites_lire on public.visites for select to authenticated using (public.est_equipe());
 
--- Appelée par le site à la première page vue d'une visite (une fois par onglet ouvert).
+-- Appelée par le site à chaque ouverture : une vue.
 create or replace function public.visite_compter(p_langue text, p_source text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
