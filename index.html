@@ -942,6 +942,63 @@ footer .mark{color:var(--ink);font-size:1.6rem}
   </div>
 </section>
 
+<div class="fenetre wrap" role="presentation"><p>Votre mariage sur le Chemin des Dames.<span>Château de la Bôve</span></p></div>
+
+<section class="resa wrap" id="reserver">
+  <div class="inner resa-grid">
+    <div>
+      <span class="eyebrow">Réservation</span>
+      <h2>Demandez votre date</h2>
+      <p class="intro-r">Pour un mariage, choisissez votre week-end dans le calendrier ; pour un séminaire, vos jours. Vous pouvez aussi simplement demander une visite du domaine. Nous revenons vers vous sous 48 heures avec une proposition adaptée.</p>
+      <ul class="inc">
+        <li>Mise à disposition du site et de ses extérieurs</li>
+        <li>Séminaires en semaine comme le week-end</li>
+        <li>Visite du domaine sur rendez-vous</li>
+        <li>Liste de traiteurs et prestataires partenaires</li>
+        <li>Tarifs sur demande, selon la saison et le nombre d'invités</li>
+        <li><a href="brochure-chateau-de-la-bove.pdf" target="_blank" rel="noopener" download>Télécharger la brochure (PDF)</a></li>
+      </ul>
+    </div>
+    <div>
+      <form id="f" novalidate><div class="hp" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+        <div class="seg full seg3" role="radiogroup" aria-label="Type de demande">
+          <label><input type="radio" name="type" id="t-mariage" value="mariage" checked>Mariage</label>
+          <label><input type="radio" name="type" id="t-seminaire" value="seminaire">Séminaire</label>
+          <label><input type="radio" name="type" id="t-visite" value="visite">Demande de visite</label>
+        </div>
+        <p class="full vis-only vis-intro" hidden>Venez découvrir le domaine avant de choisir vos dates. Laissez-nous vos coordonnées et vos remarques, nous vous rappelons pour fixer la visite ensemble.</p>
+        <label><span id="noms-l">Prénoms des mariés</span><input id="noms" name="noms" placeholder="Claire et Thomas" autocomplete="off"></label>
+        <label class="full ev-only" id="addday-w">Dates souhaitées<span class="addday"><input id="date" name="date" type="date" aria-label="Jour à ajouter"><button class="btn ghost" id="add-day" type="button">Ajouter ce jour</button></span></label>
+        <ul class="days ev-only" id="days" aria-label="Jours choisis"></ul>
+        <div class="full cal ev-only" id="cal-client" aria-label="Disponibilités"></div>
+        <p class="season full ev-only" id="season">Choisissez une date dans le calendrier pour voir la saison correspondante.</p>
+        <label class="vis-only" hidden>Votre projet<select id="projet" name="projet"><option value="Mariage">Mariage</option><option value="Séminaire">Séminaire</option><option value="Autre événement">Autre événement</option><option value="Pas encore décidé">Pas encore décidé</option></select></label>
+        <label class="ev-only"><span id="invites-l">Nombre d'invités</span><select id="invites" name="invites"></select></label>
+        <details class="full plus" id="more"><summary>Vos coordonnées et votre projet<svg viewBox="0 0 14 8" width="14" height="8" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
+          <div class="more-g">
+          <label>E-mail<input id="email" name="email" type="email" placeholder="vous@exemple.fr" autocomplete="email"></label>
+          <label>Téléphone<input id="tel" name="tel" type="tel" placeholder="06 12 34 56 78" autocomplete="tel"></label>
+          <label class="ev-only">Formule<select id="formule" name="formule"></select></label>
+          <label id="ceremonie-w">Cérémonie<select id="ceremonie" name="ceremonie"><option value="Laïque, dans l'allée">Laïque, dans l'allée</option><option value="Pas encore décidé">Pas encore décidé</option></select></label>
+          <label class="chk ev-only"><input id="flex" type="checkbox"> Nos dates sont flexibles</label>
+          <label class="full"><span id="msg-l">Votre projet</span><textarea id="msg" name="msg" placeholder="Parlez-nous de votre mariage : ambiance, cérémonie, traiteur…"></textarea></label>
+          </div>
+        </details>
+        <label class="chk full consent"><input id="ok-rgpd" type="checkbox"><span>J'accepte que mes informations soient utilisées pour traiter ma demande. <a href="mentions-legales.html#donnees" target="_blank" rel="noopener">En savoir plus</a></span></label>
+        <p class="err" id="err" hidden></p>
+        <button class="btn full" type="submit">Envoyer ma demande</button>
+      </form>
+      <div class="merci" id="merci" hidden>
+        <span class="eyebrow">Demande reçue</span>
+        <h3>Merci, nous revenons vers vous très vite.</h3>
+        <dl id="recap"></dl>
+        <p style="color:var(--muted)">Nous revenons vers vous sous 48 heures.</p>
+        <div><button class="btn ghost" id="again" type="button">Nouvelle demande</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="gite wrap" id="logements">
   <div class="inner">
     <div class="head">
@@ -1033,63 +1090,6 @@ footer .mark{color:var(--ink);font-size:1.6rem}
           <p id="g-recap" style="color:var(--muted)"></p>
           <div><button class="btn ghost" id="g-again" type="button">Nouvelle demande</button></div>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="fenetre wrap" role="presentation"><p>Votre mariage sur le Chemin des Dames.<span>Château de la Bôve</span></p></div>
-
-<section class="resa wrap" id="reserver">
-  <div class="inner resa-grid">
-    <div>
-      <span class="eyebrow">Réservation</span>
-      <h2>Demandez votre date</h2>
-      <p class="intro-r">Pour un mariage, choisissez votre week-end dans le calendrier ; pour un séminaire, vos jours. Vous pouvez aussi simplement demander une visite du domaine. Nous revenons vers vous sous 48 heures avec une proposition adaptée.</p>
-      <ul class="inc">
-        <li>Mise à disposition du site et de ses extérieurs</li>
-        <li>Séminaires en semaine comme le week-end</li>
-        <li>Visite du domaine sur rendez-vous</li>
-        <li>Liste de traiteurs et prestataires partenaires</li>
-        <li>Tarifs sur demande, selon la saison et le nombre d'invités</li>
-        <li><a href="brochure-chateau-de-la-bove.pdf" target="_blank" rel="noopener" download>Télécharger la brochure (PDF)</a></li>
-      </ul>
-    </div>
-    <div>
-      <form id="f" novalidate><div class="hp" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
-        <div class="seg full seg3" role="radiogroup" aria-label="Type de demande">
-          <label><input type="radio" name="type" id="t-mariage" value="mariage" checked>Mariage</label>
-          <label><input type="radio" name="type" id="t-seminaire" value="seminaire">Séminaire</label>
-          <label><input type="radio" name="type" id="t-visite" value="visite">Demande de visite</label>
-        </div>
-        <p class="full vis-only vis-intro" hidden>Venez découvrir le domaine avant de choisir vos dates. Laissez-nous vos coordonnées et vos remarques, nous vous rappelons pour fixer la visite ensemble.</p>
-        <label><span id="noms-l">Prénoms des mariés</span><input id="noms" name="noms" placeholder="Claire et Thomas" autocomplete="off"></label>
-        <label class="full ev-only" id="addday-w">Dates souhaitées<span class="addday"><input id="date" name="date" type="date" aria-label="Jour à ajouter"><button class="btn ghost" id="add-day" type="button">Ajouter ce jour</button></span></label>
-        <ul class="days ev-only" id="days" aria-label="Jours choisis"></ul>
-        <div class="full cal ev-only" id="cal-client" aria-label="Disponibilités"></div>
-        <p class="season full ev-only" id="season">Choisissez une date dans le calendrier pour voir la saison correspondante.</p>
-        <label class="vis-only" hidden>Votre projet<select id="projet" name="projet"><option value="Mariage">Mariage</option><option value="Séminaire">Séminaire</option><option value="Autre événement">Autre événement</option><option value="Pas encore décidé">Pas encore décidé</option></select></label>
-        <label class="ev-only"><span id="invites-l">Nombre d'invités</span><select id="invites" name="invites"></select></label>
-        <details class="full plus" id="more"><summary>Vos coordonnées et votre projet<svg viewBox="0 0 14 8" width="14" height="8" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></summary>
-          <div class="more-g">
-          <label>E-mail<input id="email" name="email" type="email" placeholder="vous@exemple.fr" autocomplete="email"></label>
-          <label>Téléphone<input id="tel" name="tel" type="tel" placeholder="06 12 34 56 78" autocomplete="tel"></label>
-          <label class="ev-only">Formule<select id="formule" name="formule"></select></label>
-          <label id="ceremonie-w">Cérémonie<select id="ceremonie" name="ceremonie"><option value="Laïque, dans l'allée">Laïque, dans l'allée</option><option value="Pas encore décidé">Pas encore décidé</option></select></label>
-          <label class="chk ev-only"><input id="flex" type="checkbox"> Nos dates sont flexibles</label>
-          <label class="full"><span id="msg-l">Votre projet</span><textarea id="msg" name="msg" placeholder="Parlez-nous de votre mariage : ambiance, cérémonie, traiteur…"></textarea></label>
-          </div>
-        </details>
-        <label class="chk full consent"><input id="ok-rgpd" type="checkbox"><span>J'accepte que mes informations soient utilisées pour traiter ma demande. <a href="mentions-legales.html#donnees" target="_blank" rel="noopener">En savoir plus</a></span></label>
-        <p class="err" id="err" hidden></p>
-        <button class="btn full" type="submit">Envoyer ma demande</button>
-      </form>
-      <div class="merci" id="merci" hidden>
-        <span class="eyebrow">Demande reçue</span>
-        <h3>Merci, nous revenons vers vous très vite.</h3>
-        <dl id="recap"></dl>
-        <p style="color:var(--muted)">Nous revenons vers vous sous 48 heures.</p>
-        <div><button class="btn ghost" id="again" type="button">Nouvelle demande</button></div>
       </div>
     </div>
   </div>
