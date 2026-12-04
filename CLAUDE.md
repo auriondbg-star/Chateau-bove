@@ -48,6 +48,11 @@ L'espace propriétaire, les e-mails reçus, les mentions légales et la brochure
 - Partie publique `#avc` « Ils ont séjourné au domaine » : **cachée tant qu'aucun avis n'est publié** (demande du propriétaire). Ne pas la confondre avec `#avis`, le bloc des avis Airbnb des logements.
 - Démonstration : `?avis=demo`.
 
+## Nombre de vues du site
+- Onglet « Vues » de l'espace propriétaire (#vis-sec, renderVisites) : aujourd'hui, 7 j, 30 j, total, graphique 30 jours, provenance et langue.
+- Table `visites` (jour, langue, source, n) + fonction `visite_compter` (fin de `supabase-schema.sql`, aussi seule dans `tools/supabase/ajout-visites.sql`, à coller une fois dans Supabase).
+- Chaque ouverture du site compte une vue, sans cookie ni IP. Pas compté : #admin, lien d'avis, navigateurs automatisés, appareils où le propriétaire s'est connecté (localStorage `bove-pas-compter`). Démonstration : chiffres d'exemple.
+
 ## Référencement Google
 - `robots.txt` et `sitemap.xml` (pages FR/EN/ES et mentions légales) pour Google.
 - `google6bb959c04d5654b2.html` : preuve de propriété pour Google Search Console (compte du château). **Ne jamais supprimer.**

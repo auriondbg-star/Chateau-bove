@@ -60,6 +60,10 @@ with sync_playwright() as p:
     ok('avis : sans erreur', not pg.errs); pg.close()
     pg = page(b, 1180, 820); pg.goto(URL + '#admin'); pg.wait_for_timeout(1500)
     ok('espace propriétaire sans erreur', not pg.errs)
+    pg.evaluate("window._role='owner';document.getElementById('login-view').hidden=true;document.getElementById('dash-view').hidden=false")
+    pg.click('label:has(input[name=scope][value=visites])'); pg.wait_for_timeout(600)
+    ok('visites : tableau affiché', pg.evaluate("!document.getElementById('vis-sec').hidden&&document.querySelectorAll('#vis-chart i').length===30&&document.querySelectorAll('#vis-kpis b').length===4"))
+    ok('visites : sans erreur', not pg.errs)
     b.close()
 fails = [n for n, c in res if not c]
 print(f'{len(res)} tests, {len(fails)} échec(s)'); [print('  ÉCHEC', n) for n in fails]
