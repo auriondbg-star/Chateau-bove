@@ -770,7 +770,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:520px){.gite-book form{grid-template-columns:1fr}}
 .kind-appart{background:color-mix(in srgb,var(--buis) 14%,var(--card))}
 .kind-gite{background:color-mix(in srgb,var(--gilt) 18%,var(--card))}
-.cal-g button.conf.k-gite{background:color-mix(in srgb,var(--gilt) 22%,var(--card))}
+.cal-g button.conf.k-gite,.cal-g button.airbnb.k-gite{background:color-mix(in srgb,var(--gilt) 22%,var(--card))}
 .cal-g button.man.k-gite{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--gilt) 22%,var(--card)) 0 6px,var(--card) 6px 12px)}
 .scope{max-width:900px;grid-template-columns:1.6fr 1fr 1.3fr .8fr 1fr}
 @media (max-width:560px){.scope{grid-template-columns:1fr 1fr}.scope label:first-child{grid-column:span 2}}
@@ -1181,7 +1181,7 @@ footer .mark{color:var(--ink);font-size:1.6rem}
 <div id="admin" hidden>
   <div class="adm-bar wrap"><div class="inner">
     <span class="mark">La Bôve<small>Espace propriétaire</small></span>
-    <nav><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button></nav>
+    <nav><a href="/appli">Nouvelle appli</a><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button></nav>
   </div></div>
 
   <div class="wrap" id="login-view">
@@ -1504,6 +1504,11 @@ function pushOcc(){if(!logged())return;clearTimeout(occT);occT=setTimeout(async(
  SB.from('etat').upsert({cle:'occupation',valeur:occ,maj:new Date().toISOString()}).then(({error})=>{if(error)cloudErr()})},250)}
 function occMap(sc){const m=new Map();((C.occ||{})[sc]||[]).forEach(([k,v])=>m.set(k,{...v,label:'Réservé',id:null,g:-1}));return m}
 async function loadOcc(){try{const{data}=await SB.from('etat').select('valeur').eq('cle','occupation').maybeSingle();C.occ=data?data.valeur:null}catch(e){}}
+// adresse e-mail du château, modifiable dans l'appli (Messagerie) : remplace l'adresse affichée sur le site
+async function loadAdresse(){try{const{data}=await SB.from('etat').select('valeur').eq('cle','public').maybeSingle();const a=data&&data.valeur&&data.valeur.email;
+ if(!a||!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(a)||a==='chateaudelabove@gmail.com')return;
+ document.querySelectorAll('a[href^="mailto:chateaudelabove@gmail.com"]').forEach(x=>{x.href='mailto:'+a});
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(n.nodeValue.includes('chateaudelabove@gmail.com'))n.nodeValue=n.nodeValue.split('chateaudelabove@gmail.com').join(a)}catch(e){}}
 async function cloudRefresh(){
  const[d,e]=await Promise.all([SB.from('demandes').select('id,data').order('created_at',{ascending:false}),SB.from('etat').select('cle,valeur')]);
  if(d.error||e.error){cloudErr();return}
@@ -1528,7 +1533,9 @@ function notify(r){try{const L={mariage:'Mariage',seminaire:'Séminaire',visite:
  const champs=[['Type de demande',tl],['Noms',r.noms],lodg?['Arrivée',r.date?fd(r.date):'']:['Dates',dl||(r.flex?'Dates flexibles':'')],lodg?['Départ',r.depart?fd(r.depart):'']:['',''],['Nombre de personnes',r.invites],['Formule',r.formule],['Cérémonie',r.ceremonie],['Projet',r.projet],['Dates flexibles',r.flex&&dl?'oui':''],['E-mail',r.email],['Téléphone',r.tel],['Message',r.msg],['Langue',r.langue==='en'?'Anglais : la demande vient de la version anglaise du site, répondre en anglais':r.langue==='es'?'Espagnol : la demande vient de la version espagnole du site, répondre en espagnol':'']].filter(c=>c[0]&&c[1]);
  const mo=new Set(dem.map(x=>x.slice(0,7))),occ=[];try{(lodg?gMap(r.type):blockedMap()).forEach((v,d)=>{if(mo.has(d.slice(0,7)))occ.push([d,v.kind||r.type])})}catch(e){}
  if(dem.length)champs.push(['Voir le calendrier',location.origin+'/#admin/'+(lodg?r.type:'event')+'/'+dem[0].slice(0,7)]);
- sendMail(subj,tl+(r.noms?' · '+r.noms:''),champs,dem,occ,r.email||'')}catch(e){}}
+ sendMail(subj,tl+(r.noms?' · '+r.noms:''),champs,dem,occ,r.email||'');notifAppli({action:'demande',id:r.id})}catch(e){}}
+// notification sur les appareils de l'équipe (appli La Bôve, fonction Supabase « notifier ») : sans effet si elle n'est pas installée
+function notifAppli(o){if(!CLOUD||!o.id&&!o.jeton)return;try{fetch(CFG.url+'/functions/v1/notifier',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.anonKey},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}}
 // ---------- avis des clients ----------
 // Données : Supabase (table avis + fonctions avis_*, voir supabase-schema.sql) ; en démonstration, cet appareil (lien ?avis=demo).
 const AV_KEY='bove-avis';
@@ -1583,7 +1590,7 @@ const avQuand=d=>{if(!/^\d{4}-\d{2}-\d{2}/.test(d||''))return'';return moisAn(ne
   er.hidden=true;const go=$('avd-go');go.disabled=true;
   let ok=false;try{ok=await AV.deposer(j,note,t,$('avd-nom').value.trim(),$('avd-ok').checked)}catch(e){}
   go.disabled=false;
-  if(ok)show('avd-merci');else{er.textContent=tr("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous : chateaudelabove@gmail.com");er.hidden=false}});
+  if(ok){show('avd-merci');notifAppli({action:'avis',jeton:j})}else{er.textContent=tr("L'envoi n'a pas abouti. Réessayez dans un instant, ou écrivez-nous : chateaudelabove@gmail.com");er.hidden=false}});
  setTimeout(()=>(info.nom?$('avd-rate').querySelector('button'):$('avd-nom')).focus(),50)})();
 // ---------- petite question (Contact) : envoyée directement par e-mail ----------
 (function(){const f=$('q-f');if(!f)return;const ok=$('q-ok'),er=$('q-err');
@@ -1618,7 +1625,7 @@ function isWE(d){const w=d.getDay();return w===5||w===6||w===0}
 function reqKeys(r){if(!isLodg(r.type)&&r.dates&&r.dates.length)return r.dates.slice().sort();if(!r.date)return[];if(isLodg(r.type))return r.depart?nights(r.date,r.depart):[];return daysFor(r.type,r.date,r.jours)}
 // carte jour par jour : date -> {type: conf|man, kind: mariage|seminaire, label, id, first}
 function blockedMap(){if(CLOUD&&!logged())return occMap('event');const m=new Map();
- loadBlocks().forEach((b,gi)=>b.days.forEach((k,i)=>m.set(k,{type:'man',kind:b.kind,label:b.kind==='seminaire'?'Séminaire':'Mariage',g:gi,show:b.kind==='mariage'?D(k).getDay()===6||b.days.length===1:true})));
+ loadBlocks().forEach((b,gi)=>b.days.forEach((k,i)=>m.set(k,{type:'man',kind:b.kind,label:b.kind==='tournage'?'Tournage '+(b.label||''):b.kind==='seminaire'?'Séminaire':'Mariage',tid:b.tid,g:gi,show:b.kind==='mariage'?D(k).getDay()===6||b.days.length===1:b.kind==='tournage'?i===0||D(k).getDate()===1:true})));
  load().filter(r=>r.statut==='confirmee'&&!isLodg(r.type)).forEach(r=>{const ks=reqKeys(r),st=r.dates&&r.dates.length?new Set(runs(ks).map(x=>x[0])):null;ks.forEach(k=>m.set(k,{type:'conf',kind:r.type,label:r.noms,id:r.id,show:st?st.has(k):r.type==='mariage'?D(k).getDay()===6||ks.length===1:true}))});
  return m}
 const calState={client:null,admin:null};
@@ -1649,8 +1656,9 @@ function renderCal(box,mode){
     if(t==='mariage')btn.setAttribute('aria-label',dl+(ES?(on?', fin de semana elegido: toque para quitarlo':': elegir este fin de semana'):EN?(on?', weekend selected: tap to remove':': choose this weekend'):(on?', week-end choisi : toucher pour retirer':' : choisir ce week-end')));
     btn.onclick=()=>{$('err').hidden=true;t==='mariage'?pickWE(v):toggleDay(v)}}
   }else{
-   if(b){btn.classList.add(b.type,'k-'+b.kind);if(b.show)btn.append(lab(b.type==='conf'?b.label:b.label+' · bloqué'));btn.title=(b.kind==='seminaire'?'Séminaire : ':'Mariage : ')+b.label}
+   if(b){btn.classList.add(b.type,'k-'+b.kind);if(b.show)btn.append(lab(b.type==='conf'||b.kind==='tournage'?b.label:b.label+' · bloqué'));btn.title=(b.kind==='tournage'?'':b.kind==='seminaire'?'Séminaire : ':'Mariage : ')+b.label}
    if(b&&b.type==='conf'){btn.onclick=()=>{sel=b.id;renderDash();$('detail').scrollIntoView({block:'nearest'})};btn.setAttribute('aria-label',i+' : '+(b.kind==='seminaire'?'séminaire':'mariage')+' confirmé, '+b.label)}
+   else if(b&&b.kind==='tournage'){btn.title=b.label+' : à modifier dans l\'appli (onglet Tournages)';btn.onclick=()=>{calMsg(b.label+' : ces jours se modifient dans l\'appli, onglet Tournages.',true)}}
    else if(b){btn.setAttribute('aria-label',i+' : bloqué, cliquer pour débloquer');
     btn.onclick=()=>{const a=loadBlocks();a.splice(b.g,1);saveBlocks(a);renderDash()}}
    else{if(calAnchor===v)btn.classList.add('sel');else if(calAnchor&&calHover&&v>=[calAnchor,calHover].sort()[0]&&v<=[calAnchor,calHover].sort()[1])btn.classList.add('rng');
@@ -1862,6 +1870,7 @@ function gSaveBlocks(a,p){p=p||lp();if(CLOUD)return kvSet(p+'-bloques',a);try{lo
 function nights(a,b){return rangeDays(a,b).slice(0,-1)}
 function gMap(p){p=p||lp();if(CLOUD&&!logged())return occMap(p);const m=new Map();
  gLoadBlocks(p).forEach((g,gi)=>g.days.forEach((k,i)=>m.set(k,{type:'man',kind:p,label:'Bloqué',g:gi,show:i===0||D(k).getDate()===1})));
+ if(CLOUD)(((C.kv.airbnb||{})[p])||[]).forEach(s=>nights(s.a,s.b).forEach((k,i)=>{if(!m.has(k))m.set(k,{type:'airbnb',kind:p,label:'Airbnb',show:i===0||D(k).getDate()===1})}));
  load().filter(r=>r.type===p&&r.statut==='confirmee'&&r.date&&r.depart).forEach(r=>nights(r.date,r.depart).forEach((k,i)=>m.set(k,{type:'conf',kind:p,label:r.noms,id:r.id,show:i===0||D(k).getDate()===1})));
  return m}
 const gState={};let gSel={a:null,b:null},gAnchor=null;
@@ -1906,6 +1915,7 @@ function renderGCal(box,mode){
   }else{
    if(b){btn.classList.add(b.type,'k-gite');if(b.show)btn.append(el('small',{class:'one'},b.label));btn.title=b.label}
    if(b&&b.type==='conf'){btn.onclick=()=>{sel=b.id;renderDash();$('detail').scrollIntoView({block:'nearest'})}}
+   else if(b&&b.type==='airbnb'){btn.onclick=()=>gMsg('Réservation Airbnb : elle se modifie sur Airbnb.')}
    else if(b){btn.onclick=()=>{const a=gLoadBlocks(P);a.splice(b.g,1);gSaveBlocks(a,P);gMsg('');renderDash()}}
    else{if(gAnchor===v)btn.classList.add('sel');
     btn.onclick=()=>{
@@ -2024,7 +2034,7 @@ async function cloudInit(){
  try{let{data:{session}}=await SB.auth.getSession();
   if(session&&sGet('localStorage','bove-noremember')==='1'&&!sGet('sessionStorage','bove-live')){await SB.auth.signOut();session=null}
   if(session){window._role=await cloudRole(session.user).catch(()=>'');if(!window._role)await SB.auth.signOut()}}catch(e){}
- await loadOcc();renderCal($('cal-client'),'client');renderGCal($('g-cal'),'client');route()}
+ await loadOcc();renderCal($('cal-client'),'client');renderGCal($('g-cal'),'client');route();loadAdresse()}
 if(CLOUD)cloudInit();
 // ---------- compteur de vues : chaque ouverture du site compte une vue (sans cookie ni donnée personnelle) ----------
 // Pas compté : espace propriétaire, appareils où le propriétaire s'est connecté, lien d'avis, navigateurs automatisés.

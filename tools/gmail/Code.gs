@@ -2,6 +2,8 @@
  * Château de la Bôve : script Google du compte chateaudelabove@gmail.com. Deux rôles :
  * 1. doPost : envoie un e-mail en français à chaque demande du site (si déployé en « Application Web »,
  *    Exécuter en tant que : moi ; Accès : tout le monde ; l'adresse /exec va dans config.js, ligne notifyUrl).
+ * 3. messagerie : l'onglet « Messagerie » de l'appli La Bôve lit la boîte de réception et envoie les réponses
+ *    (seulement avec la clé CLE_AVIS, que seule l'équipe connectée à l'appli connaît).
  * 2. envoyerDemandesAvis : chaque matin, envoie aux clients dont le séjour, le séminaire ou le mariage
  *    confirmé s'est terminé la veille un e-mail avec leur lien personnel pour laisser un avis.
  *    Installation : coller la clé de l'onglet « Avis » de l'espace propriétaire dans CLE_AVIS ci-dessous,
@@ -25,6 +27,7 @@ var COUL = {
 function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
+    if (d && d.action) return messagerie(d);
     if (!d || !d.sujet) return out('ignoré');
     MailApp.sendEmail({
       to: Session.getEffectiveUser().getEmail(),
@@ -172,4 +175,41 @@ function mailAvis(t) {
     '<p style="font-size:13px;color:#776d63;margin:0">' + esc(t.perso) + '</p>' +
     '<p style="font-family:Arial,sans-serif;font-size:12px;color:#8a8077;border-top:1px solid #e6dfd6;margin-top:26px;padding-top:12px">' +
     'Château de la Bôve · 02860 Bouconville-Vauclair · <a href="' + SITE + '" style="color:#8a8077">chateau-bove.pages.dev</a><br>' + esc(t.pied) + '</p></div>';
+}
+
+// ---------- 3. Messagerie de l'appli La Bôve ----------
+// Appelée par l'appli avec {action, cle, …}. Sans la bonne clé, rien n'est lu ni envoyé.
+function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function messagerie(d) {
+  if (!CLE_AVIS || d.cle !== CLE_AVIS) return json({ erreur: 'Clé invalide.' });
+  try {
+    if (d.action === 'boite') {
+      var debut = Math.max(0, Math.min(500, Number(d.debut) || 0));
+      var fils = GmailApp.search(d.dossier === 'envoyes' ? 'in:sent' : 'in:inbox', debut, 25);
+      return json({ adresse: Session.getEffectiveUser().getEmail(), fils: fils.map(function (f) {
+        var m = f.getMessages(), der = m[m.length - 1];
+        return { id: f.getId(), sujet: f.getFirstMessageSubject() || '(sans objet)', de: der.getFrom(), date: f.getLastMessageDate().toISOString(),
+                 extrait: der.getPlainBody().replace(/\s+/g, ' ').slice(0, 160), nonLu: f.isUnread(), n: m.length };
+      }) });
+    }
+    if (d.action === 'fil') {
+      var f = GmailApp.getThreadById(String(d.id));
+      if (!f) return json({ erreur: 'Message introuvable.' });
+      var msgs = f.getMessages().map(function (m) {
+        return { de: m.getFrom(), a: m.getTo(), date: m.getDate().toISOString(), texte: m.getPlainBody().slice(0, 8000),
+                 pj: m.getAttachments().map(function (a) { return a.getName(); }) };
+      });
+      f.markRead();
+      return json({ sujet: f.getFirstMessageSubject(), messages: msgs });
+    }
+    if (d.action === 'repondre') {
+      var r = GmailApp.getThreadById(String(d.id)), t = String(d.texte || '').trim();
+      if (!r || !t) return json({ erreur: 'Réponse vide ou message introuvable.' });
+      r.reply(t.slice(0, 20000), { name: 'Château de la Bôve' });
+      return json({ ok: true });
+    }
+    return json({ erreur: 'Action inconnue.' });
+  } catch (err) {
+    return json({ erreur: String(err && err.message || err) });
+  }
 }

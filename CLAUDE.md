@@ -53,12 +53,29 @@ L'espace propriétaire, les e-mails reçus, les mentions légales et la brochure
 - Table `visites` (jour, langue, source, n) + fonction `visite_compter` (fin de `supabase-schema.sql`, aussi seule dans `tools/supabase/ajout-visites.sql`, à coller une fois dans Supabase).
 - Chaque ouverture du site compte une vue, sans cookie ni IP. Pas compté : #admin, lien d'avis, navigateurs automatisés, appareils où le propriétaire s'est connecté (localStorage `bove-pas-compter`). Démonstration : chiffres d'exemple.
 
+## Appli La Bôve (/appli) : gestion du domaine pour l'équipe
+- Adresse : https://chateau-bove.pages.dev/appli (appli.html). Installable sur iPad, téléphone et ordinateur (appli.webmanifest, sw.js, icônes dans appli-img/). Pas indexée (noindex). En français seulement (pas de traduction à faire).
+- Code : appli.css et appli.js. **appli.js est fabriqué** par `tools/appli/fabriquer.sh` à partir des morceaux `tools/appli/1-base.js` … `8-avis-equipe-demarrage.js` : modifier les morceaux, puis relancer le script.
+- Onglets : Aujourd'hui, Demandes, Calendrier (tout sur un seul calendrier, blocages), Tâches (liste ou par personne), Tournages (fiche, dates, check-list, pièces, devis), Finances (chiffre d'affaires, encaissé, à encaisser, seuil de TVA), Messagerie, Avis, Vues du site, Équipe et réglages.
+- Mêmes données et mêmes règles que l'espace propriétaire (#admin, toujours disponible) : demandes, etat (bloques, gite-bloques, appart-bloques, occupation publique), avis, visites. L'occupation publique est recalculée de la même façon (pushOcc).
+- Un tournage confirmé (ou terminé) ajoute ses jours de montage, tournage et démontage dans etat.bloques ({kind:'tournage', tid, label}) : ils bloquent mariages et séminaires et s'affichent « Réservé » sur le site. Le repérage ne bloque rien.
+- Réservations Airbnb : etat.airbnb ({gite:[{a,b,uid}], appart:[…]}), écrit par la fonction « airbnb » ; prises en compte par l'appli et l'espace propriétaire (gMap) et par l'occupation publique (type 'airbnb').
+- Montants : `montant` et `encaisse` [{id, le, montant, note}] dans chaque demande et chaque tournage ; recettes ajoutées à la main dans etat.recettes ; réglages de l'appli dans etat.appli (tarifs, airbnb, menage, mailUrl, exemples) ; adresse du château dans etat.public.email (lue par le site, qui remplace l'adresse affichée).
+- Tâches « Ménage et linge » créées toutes seules après chaque départ confirmé (site ou Airbnb), id `menage-…` ; supprimées = masquées (pour ne pas revenir).
+- Exemples (une production, trois tâches, une recette, marqués `ex: 1`) créés au premier lancement, retirés par « Retirer tous les exemples » (Équipe et réglages).
+- Claude : bouton « Demander à Claude » = fenêtre claude.ai à droite (compte Claude de chacun, lien réglable par appareil). « Copier la fiche du château pour Claude » et « Copier et demander à Claude » copient le contexte. Pas de clé API.
+- Supabase : `tools/supabase/ajout-appli.sql` (tables tournages, taches, abonnements, notifs_envoyees, colonne equipe.nom, fonctions cle_equipe et cle_ical), `ajout-automatique.sql` (facultatif : synchro Airbnb toutes les heures, rappels du soir). Fonctions `tools/supabase/notifier.ts` (notifications Web Push, clés créées toutes seules) et `tools/supabase/airbnb.ts`. Guide : `tools/supabase/INSTALLATION-APPLI.md`.
+- Le site appelle « notifier » à chaque nouvelle demande et à chaque avis déposé (notifAppli) : sans effet tant que la fonction n'est pas installée.
+- Messagerie : script Google `tools/gmail/Code.gs` (fonction messagerie : boite, fil, repondre), protégé par la clé CLE_AVIS (= reglages.cle_script, lue par l'équipe avec cle_equipe).
+
 ## Référencement Google
 - `robots.txt` et `sitemap.xml` (pages FR/EN/ES et mentions légales) pour Google.
 - `google6bb959c04d5654b2.html` : preuve de propriété pour Google Search Console (compte du château). **Ne jamais supprimer.**
 
 ## Tests
 - `python3 tools/tester-site.py` (serveur local sur le port 8765) : galerie, livre, menu, formulaires, 3 langues, 3 tailles d'écran, sans rien envoyer. Doit finir par « 0 échec(s) ».
+- `python3 tools/tests/tester-appli.py` (même serveur) : l'appli en mode démonstration, 3 tailles d'écran. Doit finir par « 0 échec(s) ».
+- `node --experimental-strip-types tools/tests/tester-notifier.mjs` et `tester-airbnb.mjs` : les deux fonctions Supabase, sans réseau.
 
 ## Sécurité
 - `_headers` : protections du navigateur (pas d'affichage du site dans un autre site, HTTPS obligatoire, etc.).

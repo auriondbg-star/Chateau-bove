@@ -12,3 +12,12 @@
 /tools/*
   Content-Type: text/plain; charset=utf-8
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/appli.webmanifest
+  Content-Type: application/manifest+json
+/appli.js
+  Cache-Control: no-cache
+/appli.css
+  Cache-Control: no-cache
