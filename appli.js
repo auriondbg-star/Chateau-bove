@@ -273,7 +273,7 @@ let vue = 'jour', plus = false;
 const SEL = { demandes: null, tournages: null, messagerie: null };
 function badges() {
   return { demandes: reqs().filter((r) => r.statut === 'nouvelle').length, taches: S.tk.filter((t) => !t.fait && !t.masque && t.pour === S.moi).length,
-    messagerie: S.boite ? S.boite.filter((f) => f.nonLu).length : 0, avis: S.avis ? S.avis.filter((a) => a.recu_le && !a.publie).length : 0 };
+    messagerie: mailCpt.boite != null ? mailCpt.boite : S.boite ? S.boite.filter((f) => f.nonLu).length : 0, avis: S.avis ? S.avis.filter((a) => a.recu_le && !a.publie).length : 0 };
 }
 function dessinerMenu() {
   const B = badges(), cur = VUES.find((x) => x[0] === vue);
@@ -311,7 +311,7 @@ function dessinerPop() {
   const L = [], n = reqs().filter((r) => r.statut === 'nouvelle').sort((a, b) => (b.recu || '').localeCompare(a.recu || ''));
   n.slice(0, 6).forEach((r) => L.push([lienFiche('demandes', r.id), 'Nouvelle demande : ' + KLAB[r.type].toLowerCase() + ' · ' + r.noms, r.recu ? 'reçue le ' + fmt(r.recu) : '']));
   if (S.avis) S.avis.filter((a) => a.recu_le && !a.publie).forEach((a) => L.push(['#avis', 'Avis à lire : ' + (a.auteur || a.nom || 'client'), '★'.repeat(a.note || 0)]));
-  if (S.boite) { const nl = S.boite.filter((f) => f.nonLu).length; if (nl) L.push(['#messagerie', nl + ' e-mail' + (nl > 1 ? 's' : '') + ' non lu' + (nl > 1 ? 's' : ''), 'boîte du château']); }
+  if (S.boite) { const nl = mailCpt.boite != null ? mailCpt.boite : S.boite.filter((f) => f.nonLu).length; if (nl) L.push(['#messagerie', nl + ' e-mail' + (nl > 1 ? 's' : '') + ' non lu' + (nl > 1 ? 's' : ''), 'boîte du château']); }
   S.tk.filter((t) => !t.fait && !t.masque && t.pour === S.moi && t.date && t.date <= plusJ(auj(), 2)).forEach((t) => L.push(['#taches', 'Tâche : ' + t.titre, t.date < auj() ? 'en retard (' + fmt(t.date) + ')' : fmt(t.date)]));
   $('pop').innerHTML = '<h3>À voir</h3>' + (L.length ? L.map(([h, a, b]) => `<a href="${h}">${esc(a)}<small>${esc(b)}</small></a>`).join('') : '<p class="vide">Rien en attente.</p>')
     + `<div class="pied"><button class="lk" type="button" data-act="aller" data-v="equipe">Notifications sur cet appareil</button></div>`;
@@ -928,55 +928,197 @@ ACT.recajout = async (f) => { const m = nombre(f.m.value); if (!m || !f.lib.valu
 ACT.recsuppr = async (b) => { if (!confirm('Supprimer cette recette ?')) return; await DB.kvSet('recettes', (S.kv.recettes || []).filter((x) => x.id !== b.dataset.id)); rendre(); };
 
 // ---------- MESSAGERIE : la boîte du château, par le script Google du compte du château ----------
-let cleEq = null, mailFil = null, mailRep = false, mailErr = '', mailDossier = 'boite';
+// Trois colonnes (dossiers · liste · lecture) sur grand écran ; dossiers en bandeau sur tablette ; une colonne à la fois sur téléphone.
+let cleEq = null, mailErr = '', mailDossier = 'boite', mailQ = '', mailFil = null, mailRep = false, mailNouveau = null, mailPlus = false, mailCpt = {}, mailOcc = false;
 async function cleEquipe() { if (cleEq) return cleEq; const { data } = await SB.rpc('cle_equipe'); cleEq = data || ''; return cleEq; }
 const urlScript = () => appli().mailUrl || '';
 const scriptValide = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u || '');
+const DOSS = [['boite', 'Boîte de réception', 'inbox'], ['suivis', 'Suivis', 'star'], ['envoyes', 'Envoyés', 'send'], ['brouillons', 'Brouillons', 'draft'],
+  ['indesirables', 'Indésirables', 'spam'], ['corbeille', 'Corbeille', 'trash'], ['tous', 'Tous les e-mails', 'all']];
+const MICO = {
+  inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>', star: '<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/>',
+  send: '<path d="M3 11.5L21 4l-7.5 18-2.5-8z"/><path d="M11 14l10-10"/>', draft: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 13l6-6 2 2-6 6H9z"/>',
+  spam: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 7.5v6M12 16.5v.5"/>', trash: '<path d="M4 6h16M9 6V4h6v2M6 6l1 15h10l1-15"/>',
+  all: '<rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>', archive: '<path d="M3 4h18v4H3z"/><path d="M5 8v12h14V8M10 12h4"/>',
+  unread: '<rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/><circle cx="19" cy="5" r="3" fill="currentColor"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>', reply: '<path d="M10 7L4 12l6 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', clip: '<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
+  inboxin: '<path d="M12 3v10M8 9l4 4 4-4"/><path d="M3 14h5l1.5 3h5L16 14h5v6H3z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const mico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${MICO[k]}</svg>`;
+
+// Démonstration : une petite boîte d'exemple, pour voir l'interface sans le script Google.
+let MDEMO = null;
+function mailDemo(action, x) {
+  if (!MDEMO) {
+    const h = (j, hh) => new Date(Date.now() - j * 864e5 - (hh || 0) * 36e5).toISOString();
+    const m = (id, dos, de, sujet, texte, j, o = {}) => ({ id, dos, de, a: 'chateaudelabove@gmail.com', sujet, texte, date: h(j, o.h), nonLu: !!o.nl, etoile: !!o.et, pj: o.pj || [] });
+    MDEMO = [
+      m('d1', 'boite', 'Camille Martin <camille.martin@exemple.fr>', 'Mariage en septembre 2027', 'Bonjour,\n\nNous cherchons un lieu pour notre mariage le samedi 11 septembre 2027, environ 140 invités.\nLe parc serait-il disponible ? Pourrions-nous venir le visiter un week-end ?\n\nMerci beaucoup,\nCamille', 0, { h: 2, nl: 1, et: 1 }),
+      m('d2', 'boite', 'Studio Lumière <prod@studiolumiere.fr>', 'Repérage pour un tournage', 'Bonjour,\n\nNous préparons une publicité et le château correspond à ce que nous cherchons.\nSerait-il possible d\'organiser un repérage samedi 12 décembre ?\n\nCordialement,\nL\'équipe de production', 0, { h: 6, nl: 1, pj: ['note-intention.pdf'] }),
+      m('d3', 'boite', 'Airbnb <automated@airbnb.com>', 'Réservation confirmée : Maison de la Bôve', 'Nouvelle réservation pour la Maison de la Bôve, du 18 au 21 décembre, 8 voyageurs.', 1),
+      m('d4', 'boite', 'Google <no-reply@accounts.google.com>', 'Alerte de sécurité', 'Une application a reçu l\'accès à votre compte Google.', 2),
+      m('d5', 'envoyes', 'Château de la Bôve <chateaudelabove@gmail.com>', 'Re: Séminaire au printemps', 'Bonjour,\n\nMerci pour votre message. Le domaine est libre le jeudi 15 avril.\n\nBien cordialement,\nChâteau de la Bôve', 3),
+      m('d6', 'brouillons', 'Château de la Bôve <chateaudelabove@gmail.com>', 'Tarifs 2027', 'Bonjour,\n\nVoici nos tarifs pour 2027…', 4),
+      m('d7', 'indesirables', 'Offre exceptionnelle <promo@exemple.com>', 'Vous avez gagné !', 'Cliquez ici pour recevoir votre cadeau.', 5, { nl: 1 })
+    ];
+  }
+  const L = MDEMO, gar = (f) => f.dos !== 'indesirables' && f.dos !== 'corbeille';
+  const res = (f) => ({ id: f.id, sujet: f.sujet, de: f.de, a: f.a, date: f.date, extrait: f.texte.replace(/\s+/g, ' ').slice(0, 140), nonLu: f.nonLu, n: 1, etoile: f.etoile, pj: f.pj.length > 0 });
+  const cpt = () => ({ boite: L.filter((f) => f.dos === 'boite' && f.nonLu).length, indesirables: L.filter((f) => f.dos === 'indesirables' && f.nonLu).length, brouillons: L.filter((f) => f.dos === 'brouillons').length });
+  if (action === 'boite') {
+    const q = (x.q || '').toLowerCase(), d = x.dossier;
+    const sel = L.filter((f) => q ? gar(f) && (f.sujet + f.de + f.texte).toLowerCase().includes(q) : d === 'tous' ? gar(f) : d === 'suivis' ? f.etoile && gar(f) : f.dos === d);
+    return { fils: sel.map(res), compteurs: cpt(), plus: false };
+  }
+  const f = L.find((y) => y.id === x.id);
+  if (action === 'fil') { f.nonLu = false; return { sujet: f.sujet, etoile: f.etoile, dossier: f.dos, messages: [{ de: f.de, a: f.a, date: f.date, texte: f.texte, html: '', pj: f.pj, brouillon: f.dos === 'brouillons' }] }; }
+  if (action === 'agir') {
+    const o = x.op;
+    if (o === 'archiver') f.dos = 'tous'; else if (o === 'corbeille') f.dos = 'corbeille'; else if (o === 'indesirable') f.dos = 'indesirables';
+    else if (o === 'boite') f.dos = 'boite'; else if (o === 'nonlu') f.nonLu = true; else if (o === 'etoile') f.etoile = true; else if (o === 'sansetoile') f.etoile = false;
+    return { ok: true };
+  }
+  if (action === 'envoyer' || action === 'repondre') return { ok: true };
+  return { erreur: 'Action inconnue.' };
+}
 async function mail(action, extra = {}) {
-  if (!CLOUD) throw new Error('démo');
+  if (!CLOUD) { await new Promise((r) => setTimeout(r, 120)); const j = mailDemo(action, extra); if (j.erreur) throw new Error(j.erreur); return j; }
   if (!scriptValide(urlScript())) throw new Error('pas-installe');
   const cle = await cleEquipe(); if (!cle) throw new Error('La clé de la messagerie est introuvable (tools/supabase/ajout-appli.sql installé ?).');
   const r = await fetch(urlScript(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, cle, ...extra }) });
-  const j = await r.json().catch(() => ({ erreur: 'Réponse illisible du script Google.' }));
+  const j = await r.json().catch(() => ({ erreur: 'Réponse illisible du script Google. Il faut peut-être publier la nouvelle version du script.' }));
   if (j.erreur) throw new Error(j.erreur === 'Clé invalide.' ? 'Le script Google n\'a pas la bonne clé : collez la clé (Équipe et réglages › Messagerie) dans la ligne CLE_AVIS du script.' : j.erreur);
   return j;
 }
-async function chargerBoite() {
-  if (!CLOUD || !scriptValide(urlScript())) { S.boite = null; return; }
-  try { const j = await mail('boite', { dossier: mailDossier === 'envoyes' ? 'envoyes' : '' }); S.boite = j.fils || []; mailErr = ''; } catch (e) { S.boite = null; mailErr = e.message; }
+const mailPret = () => !CLOUD || scriptValide(urlScript());
+async function chargerBoite(suite) {
+  if (!mailPret()) { S.boite = null; return; }
+  mailOcc = true;
+  try {
+    const j = await mail('boite', { dossier: mailQ ? 'recherche' : mailDossier, q: mailQ, debut: suite ? (S.boite || []).length : 0 });
+    S.boite = suite ? (S.boite || []).concat(j.fils || []) : (j.fils || []); mailPlus = !!j.plus; if (j.compteurs) mailCpt = j.compteurs; mailErr = '';
+  } catch (e) { if (!suite) S.boite = null; mailErr = e.message; }
+  mailOcc = false;
   if (vue === 'messagerie' || vue === 'jour') rendre(); else dessinerMenu();
 }
 const adresseChateau = () => (S.kv.public || {}).email || 'chateaudelabove@gmail.com';
+const mxNom = (de) => (String(de || '').replace(/<.*>/, '').replace(/"/g, '').trim() || String(de || '').replace(/[<>]/g, '')) || '—';
+const mxAdr = (de) => { const m = String(de || '').match(/<([^>]+)>/); return m ? m[1] : String(de || '').trim(); };
+const TEINTES = ['#2F4A35', '#8A6B2F', '#5F7A96', '#9B5B45', '#6B7F4E', '#7A5C7E'];
+const pastille = (de) => { const n = mxNom(de), c = TEINTES[[...mxAdr(de)].reduce((s, ch) => s + ch.charCodeAt(0), 0) % TEINTES.length]; return `<span class="mx-av" style="background:${c}">${esc((n.match(/[A-Za-zÀ-ÿ0-9]/) || ['?'])[0].toUpperCase())}</span>`; };
+function dateCourte(iso) {
+  const d = new Date(iso), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('fr-FR', d.getFullYear() === n.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+}
+const dateLongue = (iso) => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const nomDossier = () => mailQ ? 'Résultats pour « ' + mailQ + ' »' : (DOSS.find((d) => d[0] === mailDossier) || DOSS[0])[1];
+
 V.messagerie = () => {
-  const adr = `<section class="sec adr"><div><span class="ex">Adresse e-mail du château</span><form class="adr-r" data-act="adrok"><input class="in" name="a" type="email" value="${esc(adresseChateau())}" aria-label="Adresse e-mail du château" required><button class="btn" type="submit">Enregistrer</button></form></div><p class="ex">C'est l'adresse affichée sur le site (contact, mentions légales). Les demandes du site arrivent à l'adresse réglée dans config.js : si vous changez d'adresse, prévenez Claude pour la changer aussi là-bas.</p></section>`;
-  if (!CLOUD) return adr + '<div class="sec vide">Mode démonstration : la messagerie affiche la boîte du château une fois l\'appli en ligne et le script Google installé.</div>';
-  if (!scriptValide(urlScript())) return adr + `<section class="sec"><h3>Relier la boîte du château</h3><p>La messagerie passe par le script Google du compte ${esc(adresseChateau())}. Une fois installé (guide : <a href="/tools/supabase/INSTALLATION-APPLI.md" target="_blank" rel="noopener">étape 4</a>), collez ici son adresse, qui se termine par <code>/exec</code>.</p><form class="adr-r" data-act="mailurl"><input class="in" name="u" placeholder="https://script.google.com/macros/s/…/exec" required><button class="btn" type="submit">Enregistrer</button></form></section>`;
-  const L = S.boite, f = mailFil;
-  return adr + `<div class="barre"><div class="filt">${[['boite', 'Boîte de réception'], ['envoyes', 'Envoyés']].map(([k, l]) => `<button type="button" data-act="maildossier" data-k="${k}" aria-pressed="${mailDossier === k}">${l}</button>`).join('')}</div><button class="btn o" type="button" data-act="mailmaj">Actualiser</button></div>
-  ${mailErr ? `<p class="err">${esc(mailErr)}</p>` : ''}
-  <div class="cols r"><div>${L == null ? '<div class="sec vide">Chargement…</div>' : L.length ? `<table class="tbl"><tbody>${L.map((x) => `<tr data-act="mailfil" data-id="${esc(x.id)}" data-ouvre="1" aria-selected="${f && f.id === x.id}"><td><div style="display:flex;justify-content:space-between;gap:10px"><span style="font-weight:${x.nonLu ? 600 : 400}">${esc(x.de.replace(/<.*>/, '').replace(/"/g, '').trim() || x.de)}</span><span class="ex" style="white-space:nowrap">${new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span></div><div style="font-weight:${x.nonLu ? 500 : 400}">${esc(x.sujet)}${x.n > 1 ? ' <span class="ex">(' + x.n + ')</span>' : ''}</div><span class="ex">${esc(x.extrait)}</span></td></tr>`).join('')}</tbody></table>` : '<div class="sec vide">Aucun e-mail.</div>'}</div>
-  <div>${f ? `<section class="sec"><h3 style="font-size:26px;margin-bottom:12px">${esc(f.sujet || '')}</h3>${f.charge ? '<p class="ex">Chargement…</p>' : (f.messages || []).map((m) => `<div class="fil"><div class="de">${esc(m.de)} · ${new Date(m.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div><pre>${esc(m.texte)}</pre>${(m.pj || []).map((p) => `<span class="pj">Pièce jointe : ${esc(p)}</span>`).join('')}</div>`).join('')}
-   ${mailRep ? `<form data-act="mailenvoi" style="margin-top:14px"><label class="f">Votre réponse<textarea name="t" rows="7" required>Bonjour,\n\n\n\nBien cordialement,\nChâteau de la Bôve</textarea></label><div class="btns" style="margin-top:10px"><button class="btn" type="submit">Envoyer depuis ${esc(adresseChateau())}</button><button class="btn o" type="button" data-act="mailrep">Annuler</button></div></form>`
-   : `<div class="btns" style="margin-top:14px"><button class="btn" type="button" data-act="mailrep">Répondre</button><button class="btn o" type="button" data-act="mailclaude">Copier et demander à Claude</button><a class="btn o" href="https://mail.google.com/mail/u/?authuser=${encodeURIComponent(adresseChateau())}#all/${esc(f.id)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a></div>`}</section>` : '<div class="sec vide">Choisissez un e-mail.</div>'}</div></div>`;
+  if (!mailPret()) return `<section class="sec mx-relier"><h3>Relier la boîte du château</h3><p>La messagerie passe par le script Google du compte ${esc(adresseChateau())}. Une fois installé (guide : <a href="/tools/supabase/INSTALLATION-APPLI.md" target="_blank" rel="noopener">étape 4</a>), collez ici son adresse, qui se termine par <code>/exec</code>.</p><form class="adr-r" data-act="mailurl"><input class="in" name="u" placeholder="https://script.google.com/macros/s/…/exec" required><button class="btn" type="submit">Enregistrer</button></form></section>`;
+  const L = S.boite, f = mailFil, lit = !!(f || mailNouveau);
+  const dossiers = `<nav class="mx-dos" aria-label="Dossiers">
+    <button class="mx-new" type="button" data-act="mailnouveau">${mico('pen')}<span>Nouveau message</span></button>
+    ${DOSS.map(([k, l, i]) => { const n = mailCpt[k]; return `<button type="button" data-act="maildossier" data-k="${k}" aria-current="${!mailQ && mailDossier === k}">${mico(i)}<span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}
+    <p class="mx-adr">${esc(adresseChateau())}${CLOUD ? '' : '<br>Démonstration : boîte d\'exemple.'}</p></nav>`;
+  const ligne = (x) => `<li><button type="button" data-act="mailfil" data-id="${esc(x.id)}" class="${x.nonLu ? 'nl' : ''}" aria-current="${!!(f && f.id === x.id)}">
+      ${pastille(mailDossier === 'envoyes' || mailDossier === 'brouillons' ? (x.a || x.de) : x.de)}
+      <span class="mx-l1"><span class="mx-qui">${esc(mailDossier === 'envoyes' || mailDossier === 'brouillons' ? 'À : ' + mxNom(x.a || x.de) : mxNom(x.de))}${x.n > 1 ? ` <i>${x.n}</i>` : ''}</span><time>${dateCourte(x.date)}</time></span>
+      <span class="mx-suj">${esc(x.sujet)}</span>
+      <span class="mx-ext">${esc(x.extrait)}</span>
+      <span class="mx-ic">${x.etoile ? `<span class="et">${mico('star')}</span>` : ''}${x.pj ? mico('clip') : ''}</span></button></li>`;
+  const liste = `<div class="mx-liste">
+    <form class="mx-cherche" data-act="mailcherche" role="search">${mico('search')}<input name="q" type="search" value="${esc(mailQ)}" placeholder="Rechercher un e-mail, un nom, un mot…" aria-label="Rechercher dans les e-mails" enterkeyhint="search">${mailQ ? `<button type="button" class="mx-ib" data-act="maileffacer" aria-label="Effacer la recherche">${mico('x')}</button>` : ''}</form>
+    <div class="mx-tete"><h3>${esc(nomDossier())}</h3><button type="button" class="mx-ib${mailOcc ? ' tourne' : ''}" data-act="mailmaj" aria-label="Actualiser" title="Actualiser">${mico('refresh')}</button></div>
+    ${mailErr ? `<p class="err mx-err">${esc(mailErr)}</p>` : ''}
+    ${L == null ? '<div class="mx-vide"><span class="mx-sp"></span>Chargement…</div>' : L.length ? `<ul>${L.map(ligne).join('')}</ul>${mailPlus ? `<button type="button" class="mx-plus" data-act="mailsuite">${mailOcc ? 'Chargement…' : 'Afficher les e-mails plus anciens'}</button>` : ''}`
+      : `<div class="mx-vide">${mico(mailQ ? 'search' : 'inbox')}${mailQ ? 'Aucun e-mail ne correspond.' : 'Ce dossier est vide.'}</div>`}
+  </div>`;
+  let lecture;
+  if (mailNouveau) {
+    const n = mailNouveau;
+    lecture = `<form class="mx-lec mx-comp" data-act="mailenvoyer"><div class="mx-barre"><button type="button" class="mx-ib mx-retour" data-act="mailfermer" aria-label="Retour">${mico('back')}</button><h3>Nouveau message</h3><button type="button" class="mx-ib" data-act="mailfermer" aria-label="Fermer">${mico('x')}</button></div>
+      <label class="mx-ch"><span>De</span><input value="${esc(adresseChateau())}" disabled></label>
+      <label class="mx-ch"><span>À</span><input name="a" type="email" multiple required value="${esc(n.a || '')}" placeholder="adresse@exemple.fr" autocomplete="email"></label>
+      <label class="mx-ch"><span>Objet</span><input name="s" required maxlength="200" value="${esc(n.s || '')}"></label>
+      <textarea name="t" required rows="14" aria-label="Message">${esc(n.t || 'Bonjour,\n\n\n\nBien cordialement,\nChâteau de la Bôve')}</textarea>
+      <div class="mx-actions"><button class="btn" type="submit">${mico('send')}Envoyer</button><button class="btn o" type="button" data-act="mailfermer">Annuler</button></div></form>`;
+  } else if (f) {
+    const dos = f.dossier || mailDossier, spam = dos === 'indesirables', corb = dos === 'corbeille', ici = dos === 'boite';
+    const bouton = (op, ic, l) => `<button type="button" class="mx-ib" data-act="mailagir" data-op="${op}" aria-label="${l}" title="${l}">${mico(ic)}</button>`;
+    lecture = `<article class="mx-lec"><div class="mx-barre"><button type="button" class="mx-ib mx-retour" data-act="mailfermer" aria-label="Retour à la liste">${mico('back')}</button>
+      <div class="mx-outils">${ici ? bouton('archiver', 'archive', 'Archiver') : ''}${spam || corb ? bouton('boite', 'inboxin', spam ? 'Pas indésirable : remettre dans la boîte' : 'Remettre dans la boîte') : bouton('indesirable', 'spam', 'Signaler comme indésirable')}${corb ? '' : bouton('corbeille', 'trash', 'Mettre à la corbeille')}${bouton('nonlu', 'unread', 'Marquer comme non lu')}
+      <button type="button" class="mx-ib${f.etoile ? ' on' : ''}" data-act="mailagir" data-op="${f.etoile ? 'sansetoile' : 'etoile'}" aria-label="${f.etoile ? 'Retirer des suivis' : 'Suivre'}" title="${f.etoile ? 'Retirer des suivis' : 'Suivre'}" aria-pressed="${!!f.etoile}">${mico('star')}</button></div>
+      <a class="mx-ib" href="https://mail.google.com/mail/u/?authuser=${encodeURIComponent(adresseChateau())}#all/${esc(f.id)}" target="_blank" rel="noopener" aria-label="Ouvrir dans Gmail" title="Ouvrir dans Gmail">${mico('ext')}</a></div>
+      <h2 class="mx-titre">${esc(f.sujet || '(sans objet)')}</h2>
+      ${f.charge ? '<div class="mx-vide"><span class="mx-sp"></span>Chargement…</div>' : (f.messages || []).map((m, i, A) => `<section class="mx-msg${i < A.length - 1 && A.length > 2 ? ' replie' : ''}">
+        <header data-act="mailplier">${pastille(m.de)}<div><b>${esc(mxNom(m.de))}</b> <span class="ex">${esc(mxAdr(m.de))}</span>${m.brouillon ? ' <span class="mx-tag">Brouillon</span>' : ''}<br><span class="ex">à ${esc(m.a || '')}</span></div><time class="ex">${dateLongue(m.date)}</time></header>
+        ${m.html ? `<iframe class="mx-html" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Contenu de l'e-mail" data-i="${i}"></iframe>` : `<div class="mx-txt">${esc(m.texte).replace(/\n/g, '<br>')}</div>`}
+        ${(m.pj || []).length ? `<div class="mx-pj">${m.pj.map((p) => `<span>${mico('clip')}${esc(p)}</span>`).join('')}</div>` : ''}</section>`).join('')}
+      ${f.charge ? '' : mailRep ? `<form class="mx-rep" data-act="mailenvoi"><p class="ex">Réponse à ${esc(mxNom(((f.messages || []).filter((m) => !m.brouillon).slice(-1)[0] || {}).de))}, envoyée depuis ${esc(adresseChateau())}</p><textarea name="t" rows="8" required>Bonjour,\n\n\n\nBien cordialement,\nChâteau de la Bôve</textarea><div class="mx-actions"><button class="btn" type="submit">${mico('send')}Envoyer</button><button class="btn o" type="button" data-act="mailrep">Annuler</button></div></form>`
+        : `<div class="mx-actions"><button class="btn" type="button" data-act="mailrep">${mico('reply')}Répondre</button><button class="btn o" type="button" data-act="mailclaude">Copier et demander à Claude</button></div>`}
+    </article>`;
+  } else lecture = `<div class="mx-lec mx-rien">${mico('all')}<p>Choisissez un e-mail à lire.</p></div>`;
+  return `<div class="mx${lit ? ' lit' : ''}">${dossiers}${liste}${lecture}</div>`;
 };
-APRES.messagerie = () => { if (CLOUD && scriptValide(urlScript()) && S.boite == null && !mailErr) chargerBoite(); };
+APRES.messagerie = () => {
+  if (mailPret() && S.boite == null && !mailErr && !mailOcc) chargerBoite();
+  // e-mails mis en forme : affichés dans un cadre isolé (sans script), à la bonne hauteur
+  document.querySelectorAll('.mx-html').forEach((fr) => {
+    const m = mailFil && (mailFil.messages || [])[+fr.dataset.i]; if (!m) return;
+    fr.srcdoc = '<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{margin:0;font:15px/1.55 -apple-system,"Segoe UI",sans-serif;color:#1E2622;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}a{color:#2F4A35}blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #DAD6CA;color:#5F6963}</style>' + m.html;
+    const ajuster = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) {} };
+    fr.addEventListener('load', () => { ajuster(); setTimeout(ajuster, 400); setTimeout(ajuster, 1500); });
+  });
+};
 ACT.adrok = async (f) => { const a = f.a.value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return toast('Adresse e-mail non valable.'); await DB.kvSet('public', { ...(S.kv.public || {}), email: a }, false); toast('Adresse enregistrée : le site l\'affiche maintenant.'); rendre(); };
 ACT.mailurl = async (f) => { const u = f.u.value.trim(); if (!scriptValide(u)) return toast("Ce n'est pas une adresse de script Google (elle doit se terminer par /exec)."); await majAppli({ mailUrl: u }); S.boite = null; mailErr = ''; rendre(); };
-ACT.maildossier = (b) => { mailDossier = b.dataset.k; S.boite = null; mailFil = null; rendre(); chargerBoite(); };
-ACT.mailmaj = () => { S.boite = null; rendre(); chargerBoite(); };
+ACT.maildossier = (b) => { mailDossier = b.dataset.k; mailQ = ''; S.boite = null; mailFil = null; mailNouveau = null; mailErr = ''; rendre(true); };
+ACT.mailcherche = (f) => { mailQ = f.q.value.trim().slice(0, 200); S.boite = null; mailFil = null; mailErr = ''; rendre(); };
+ACT.maileffacer = () => { mailQ = ''; S.boite = null; mailErr = ''; rendre(); };
+ACT.mailmaj = () => { if (mailOcc) return; mailErr = ''; chargerBoite(); rendre(); };
+ACT.mailsuite = () => { if (!mailOcc) { chargerBoite(true); rendre(); } };
+ACT.mailfermer = () => { mailFil = null; mailNouveau = null; mailRep = false; rendre(); };
+ACT.mailnouveau = () => { mailNouveau = {}; mailFil = null; mailRep = false; rendre(); const a = document.querySelector('.mx-comp [name=a]'); if (a) a.focus(); };
 ACT.mailfil = async (b) => {
-  const x = (S.boite || []).find((y) => y.id === b.dataset.id); mailFil = { id: b.dataset.id, sujet: x ? x.sujet : '', charge: 1 }; mailRep = false; rendre();
-  if (matchMedia('(max-width:1000px)').matches) document.querySelector('.cols>div:last-child').scrollIntoView({ block: 'start' });
-  try { const j = await mail('fil', { id: b.dataset.id }); mailFil = { id: b.dataset.id, ...j }; if (x) x.nonLu = false; } catch (e) { mailFil = null; mailErr = e.message; }
+  const id = b.dataset.id, x = (S.boite || []).find((y) => y.id === id);
+  mailFil = { id, sujet: x ? x.sujet : '', etoile: x && x.etoile, charge: 1 }; mailRep = false; mailNouveau = null; rendre();
+  try {
+    const j = await mail('fil', { id });
+    if (mailFil && mailFil.id === id) mailFil = { id, ...j };
+    if (x && x.nonLu) { x.nonLu = false; if (mailDossier === 'boite' && mailCpt.boite) mailCpt.boite--; }
+  } catch (e) { mailFil = null; mailErr = e.message; }
   rendre();
 };
-ACT.mailrep = () => { mailRep = !mailRep; rendre(); };
+ACT.mailagir = async (b) => {
+  const op = b.dataset.op, f = mailFil; if (!f) return;
+  if (op === 'indesirable' && !confirm('Signaler cet e-mail comme indésirable ? Les prochains e-mails de cet expéditeur iront dans « Indésirables ».')) return;
+  b.disabled = true;
+  await mail('agir', { id: f.id, op });
+  const x = (S.boite || []).find((y) => y.id === f.id);
+  if (op === 'etoile' || op === 'sansetoile') { f.etoile = op === 'etoile'; if (x) x.etoile = f.etoile; if (mailDossier === 'suivis' && !f.etoile && !mailQ) S.boite = S.boite.filter((y) => y.id !== f.id); rendre(); return; }
+  const msg = { archiver: 'E-mail archivé (il reste dans « Tous les e-mails »).', corbeille: 'E-mail mis à la corbeille.', indesirable: 'E-mail signalé comme indésirable.', boite: 'E-mail remis dans la boîte de réception.', nonlu: 'Marqué comme non lu.' }[op];
+  if (op === 'nonlu') { if (x) x.nonLu = true; } else if (S.boite) S.boite = S.boite.filter((y) => y.id !== f.id);
+  mailFil = null; toast(msg); rendre(); chargerBoite();
+};
+ACT.mailplier = (b) => { const m = b.closest('.mx-msg'); if (m.classList.contains('replie') || m.nextElementSibling && m.nextElementSibling.classList.contains('mx-msg')) m.classList.toggle('replie'); };
+ACT.mailrep = () => { mailRep = !mailRep; rendre(); if (mailRep) { const t = document.querySelector('.mx-rep textarea'); if (t) { t.focus(); t.setSelectionRange(9, 9); t.scrollIntoView({ block: 'center' }); } } };
 ACT.mailenvoi = async (f) => {
-  const t = f.t.value.trim(), m = (mailFil.messages || []).slice(-1)[0];
+  const t = f.t.value.trim(), m = (mailFil.messages || []).filter((y) => !y.brouillon).slice(-1)[0];
   if (!t || !confirm('Envoyer cette réponse à ' + (m ? m.de : 'ce correspondant') + ' depuis ' + adresseChateau() + ' ?')) return;
   await mail('repondre', { id: mailFil.id, texte: t }); mailRep = false; toast('Réponse envoyée.'); ACT.mailfil({ dataset: { id: mailFil.id } });
 };
-ACT.mailclaude = () => { const f = mailFil; copierPourClaude('E-mail reçu au château de la Bôve : « ' + (f.sujet || '') + ' »\n\n' + (f.messages || []).map((m) => 'De : ' + m.de + '\n' + m.texte.slice(0, 3000)).join('\n\n---\n\n') + '\n\nAide-moi à répondre.'); };
+ACT.mailenvoyer = async (f) => {
+  const a = f.a.value.trim(), s = f.s.value.trim(), t = f.t.value.trim();
+  mailNouveau = { a, s, t };
+  if (!a || !s || !t) return toast('Remplissez le destinataire, l\'objet et le message.');
+  if (!confirm('Envoyer ce message à ' + a + ' depuis ' + adresseChateau() + ' ?')) return;
+  await mail('envoyer', { a, sujet: s, texte: t }); mailNouveau = null; toast('Message envoyé.'); rendre();
+  if (mailDossier === 'envoyes') chargerBoite();
+};
+ACT.mailclaude = () => { const f = mailFil; copierPourClaude('E-mail reçu au château de la Bôve : « ' + (f.sujet || '') + ' »\n\n' + (f.messages || []).map((m) => 'De : ' + m.de + '\n' + (m.texte || '').slice(0, 3000)).join('\n\n---\n\n') + '\n\nAide-moi à répondre.'); };
 
 // ---------- AVIS (mêmes règles que l'espace propriétaire : rien n'est publié sans clic et sans accord du client) ----------
 let avF = 'lire';
@@ -1061,7 +1203,7 @@ V.equipe = () => {
   <section class="sec"><h3>Ménage et linge</h3>${['gite', 'appart'].map((p) => `<label class="f" style="margin-bottom:10px">${p === 'gite' ? 'Maison' : 'Appartement'} : par défaut<select data-ch="menage" data-k="${p}">${S.eq.map((e) => `<option value="${esc(e.email)}" ${((a.menage || {})[p] || proprio()) === e.email ? 'selected' : ''}>${esc(nomDe(e.email))}</option>`).join('')}</select></label>`).join('')}<p class="ex">La tâche se crée toute seule après chaque départ, et la personne reçoit une notification.</p>
    <h3 class="h3" style="margin-top:18px;font-size:21px">Prix de départ des tournages</h3><form data-act="tarifs" class="ff">${[['jour', "Jour de tournage (€ HT)"], ['int', 'Intérieur en plus (%)'], ['montage', 'Montage et démontage (% du jour)'], ['caution', 'Dépôt de garantie (€)'], ['maison', 'Maison (€ / nuit / pers.)'], ['appart', 'Appartement (€ / nuit / pers.)']].map(([k, l]) => `<label class="f">${l}<input name="${k}" inputmode="decimal" value="${esc(T[k])}"></label>`).join('')}<button class="btn o full" type="submit">Enregistrer les prix</button></form></section>
 
-  <section class="sec"><h3>Messagerie</h3><p class="ex">Lien du script Google du château${scriptValide(urlScript()) ? ' : enregistré.' : ' : pas encore relié.'}</p><form class="adr-r" data-act="mailurl" style="margin:8px 0"><input class="in" name="u" value="${esc(urlScript())}" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn o" type="submit">Enregistrer</button></form>
+  <section class="sec"><h3>Messagerie</h3><p class="ex">Adresse e-mail du château (affichée sur le site : contact, mentions légales). Les demandes du site arrivent à l\'adresse réglée dans config.js : si vous la changez, prévenez Claude.</p><form class="adr-r" data-act="adrok" style="margin:8px 0 14px"><input class="in" name="a" type="email" value="${esc(adresseChateau())}" aria-label="Adresse e-mail du château" required><button class="btn o" type="submit">Enregistrer</button></form><p class="ex">Lien du script Google du château${scriptValide(urlScript()) ? ' : enregistré.' : ' : pas encore relié.'}</p><form class="adr-r" data-act="mailurl" style="margin:8px 0"><input class="in" name="u" value="${esc(urlScript())}" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn o" type="submit">Enregistrer</button></form>
    ${own ? '<button class="btn o" type="button" data-act="clescript">Copier la clé à coller dans le script (ligne CLE_AVIS)</button><p class="ex" style="margin-top:6px">Ne la donnez à personne d\'autre.</p>' : ''}
    <h3 class="h3" style="margin-top:18px;font-size:21px">Lien avec le site</h3><ul class="todo"><li>Les demandes du site arrivent dans l'appli.</li><li>Ce qui est bloqué ici s'affiche « Réservé » sur le site.</li><li>Les avis publiés ici apparaissent sur le site.</li></ul></section>
 

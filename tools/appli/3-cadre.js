@@ -15,7 +15,7 @@ let vue = 'jour', plus = false;
 const SEL = { demandes: null, tournages: null, messagerie: null };
 function badges() {
   return { demandes: reqs().filter((r) => r.statut === 'nouvelle').length, taches: S.tk.filter((t) => !t.fait && !t.masque && t.pour === S.moi).length,
-    messagerie: S.boite ? S.boite.filter((f) => f.nonLu).length : 0, avis: S.avis ? S.avis.filter((a) => a.recu_le && !a.publie).length : 0 };
+    messagerie: mailCpt.boite != null ? mailCpt.boite : S.boite ? S.boite.filter((f) => f.nonLu).length : 0, avis: S.avis ? S.avis.filter((a) => a.recu_le && !a.publie).length : 0 };
 }
 function dessinerMenu() {
   const B = badges(), cur = VUES.find((x) => x[0] === vue);
@@ -53,7 +53,7 @@ function dessinerPop() {
   const L = [], n = reqs().filter((r) => r.statut === 'nouvelle').sort((a, b) => (b.recu || '').localeCompare(a.recu || ''));
   n.slice(0, 6).forEach((r) => L.push([lienFiche('demandes', r.id), 'Nouvelle demande : ' + KLAB[r.type].toLowerCase() + ' · ' + r.noms, r.recu ? 'reçue le ' + fmt(r.recu) : '']));
   if (S.avis) S.avis.filter((a) => a.recu_le && !a.publie).forEach((a) => L.push(['#avis', 'Avis à lire : ' + (a.auteur || a.nom || 'client'), '★'.repeat(a.note || 0)]));
-  if (S.boite) { const nl = S.boite.filter((f) => f.nonLu).length; if (nl) L.push(['#messagerie', nl + ' e-mail' + (nl > 1 ? 's' : '') + ' non lu' + (nl > 1 ? 's' : ''), 'boîte du château']); }
+  if (S.boite) { const nl = mailCpt.boite != null ? mailCpt.boite : S.boite.filter((f) => f.nonLu).length; if (nl) L.push(['#messagerie', nl + ' e-mail' + (nl > 1 ? 's' : '') + ' non lu' + (nl > 1 ? 's' : ''), 'boîte du château']); }
   S.tk.filter((t) => !t.fait && !t.masque && t.pour === S.moi && t.date && t.date <= plusJ(auj(), 2)).forEach((t) => L.push(['#taches', 'Tâche : ' + t.titre, t.date < auj() ? 'en retard (' + fmt(t.date) + ')' : fmt(t.date)]));
   $('pop').innerHTML = '<h3>À voir</h3>' + (L.length ? L.map(([h, a, b]) => `<a href="${h}">${esc(a)}<small>${esc(b)}</small></a>`).join('') : '<p class="vide">Rien en attente.</p>')
     + `<div class="pied"><button class="lk" type="button" data-act="aller" data-v="equipe">Notifications sur cet appareil</button></div>`;

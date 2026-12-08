@@ -179,33 +179,63 @@ function mailAvis(t) {
 
 // ---------- 3. Messagerie de l'appli La Bôve ----------
 // Appelée par l'appli avec {action, cle, …}. Sans la bonne clé, rien n'est lu ni envoyé.
+// Actions : boite (dossier ou recherche), fil (lire), agir (archiver, corbeille, indésirable…), repondre, envoyer.
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+var DOSSIERS = { boite: 'in:inbox', suivis: 'is:starred', envoyes: 'in:sent', brouillons: 'in:drafts', indesirables: 'in:spam', corbeille: 'in:trash', tous: '-in:spam -in:trash' };
+var ADRESSE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+function resumeFil(f) {
+  var m = f.getMessages(), der = m[m.length - 1];
+  return { id: f.getId(), sujet: f.getFirstMessageSubject() || '(sans objet)', de: der.getFrom(), a: der.getTo(), date: f.getLastMessageDate().toISOString(),
+           extrait: der.getPlainBody().replace(/\s+/g, ' ').slice(0, 160), nonLu: f.isUnread(), n: m.length, etoile: f.hasStarredMessages() };
+}
+function dossierDe(f) { return f.isInSpam() ? 'indesirables' : f.isInTrash() ? 'corbeille' : f.isInInbox() ? 'boite' : 'tous'; }
 function messagerie(d) {
   if (!CLE_AVIS || d.cle !== CLE_AVIS) return json({ erreur: 'Clé invalide.' });
   try {
     if (d.action === 'boite') {
-      var debut = Math.max(0, Math.min(500, Number(d.debut) || 0));
-      var fils = GmailApp.search(d.dossier === 'envoyes' ? 'in:sent' : 'in:inbox', debut, 25);
-      return json({ adresse: Session.getEffectiveUser().getEmail(), fils: fils.map(function (f) {
-        var m = f.getMessages(), der = m[m.length - 1];
-        return { id: f.getId(), sujet: f.getFirstMessageSubject() || '(sans objet)', de: der.getFrom(), date: f.getLastMessageDate().toISOString(),
-                 extrait: der.getPlainBody().replace(/\s+/g, ' ').slice(0, 160), nonLu: f.isUnread(), n: m.length };
-      }) });
+      var debut = Math.max(0, Math.min(1000, Number(d.debut) || 0)), q = String(d.q || '').slice(0, 200).trim();
+      var requete = d.dossier === 'recherche' ? q : (DOSSIERS[d.dossier] || DOSSIERS.boite) + (q ? ' ' + q : '');
+      var fils = GmailApp.search(requete || DOSSIERS.tous, debut, 26);
+      var compteurs = debut ? null : { boite: GmailApp.getInboxUnreadCount(), indesirables: GmailApp.getSpamUnreadCount(), brouillons: GmailApp.getDrafts().length };
+      return json({ adresse: Session.getEffectiveUser().getEmail(), fils: fils.slice(0, 25).map(resumeFil), plus: fils.length > 25, compteurs: compteurs });
     }
     if (d.action === 'fil') {
       var f = GmailApp.getThreadById(String(d.id));
       if (!f) return json({ erreur: 'Message introuvable.' });
       var msgs = f.getMessages().map(function (m) {
-        return { de: m.getFrom(), a: m.getTo(), date: m.getDate().toISOString(), texte: m.getPlainBody().slice(0, 8000),
+        return { de: m.getFrom(), a: m.getTo(), date: m.getDate().toISOString(), texte: m.getPlainBody().slice(0, 20000),
+                 html: m.getBody().slice(0, 150000), brouillon: m.isDraft(),
                  pj: m.getAttachments().map(function (a) { return a.getName(); }) };
       });
       f.markRead();
-      return json({ sujet: f.getFirstMessageSubject(), messages: msgs });
+      return json({ sujet: f.getFirstMessageSubject(), etoile: f.hasStarredMessages(), dossier: dossierDe(f), messages: msgs });
+    }
+    if (d.action === 'agir') {
+      var g = GmailApp.getThreadById(String(d.id));
+      if (!g) return json({ erreur: 'Message introuvable.' });
+      var op = d.op;
+      if (op === 'archiver') g.moveToArchive();
+      else if (op === 'corbeille') g.moveToTrash();
+      else if (op === 'indesirable') g.moveToSpam();
+      else if (op === 'boite') g.moveToInbox();
+      else if (op === 'nonlu') g.markUnread();
+      else if (op === 'etoile') { var ms = g.getMessages(); ms[ms.length - 1].star(); }
+      else if (op === 'sansetoile') g.getMessages().forEach(function (m) { if (m.isStarred()) m.unstar(); });
+      else return json({ erreur: 'Action inconnue.' });
+      return json({ ok: true });
     }
     if (d.action === 'repondre') {
       var r = GmailApp.getThreadById(String(d.id)), t = String(d.texte || '').trim();
       if (!r || !t) return json({ erreur: 'Réponse vide ou message introuvable.' });
       r.reply(t.slice(0, 20000), { name: 'Château de la Bôve' });
+      return json({ ok: true });
+    }
+    if (d.action === 'envoyer') {
+      var a = String(d.a || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(String);
+      var sujet = String(d.sujet || '').trim().slice(0, 200), texte = String(d.texte || '').trim().slice(0, 20000);
+      if (!a.length || a.length > 10 || !a.every(function (x) { return ADRESSE.test(x); })) return json({ erreur: 'Adresse du destinataire non valable.' });
+      if (!sujet || !texte) return json({ erreur: 'Objet ou message vide.' });
+      GmailApp.sendEmail(a.join(','), sujet, texte, { name: 'Château de la Bôve' });
       return json({ ok: true });
     }
     return json({ erreur: 'Action inconnue.' });
