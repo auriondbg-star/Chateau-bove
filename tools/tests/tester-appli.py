@@ -72,14 +72,19 @@ with sync_playwright() as p:
     pg.click('[data-act=tgmontant]'); pg.wait_for_timeout(300)
     # finances
     pg.click('#nav [data-v=finances]'); pg.wait_for_timeout(300)
-    t = pg.inner_text('.fin-top'); ok('finances : chiffre d\'affaires affiché', '€' in t)
+    t = pg.inner_text('.fin-hero'); ok('finances : chiffre d\'affaires affiché', '€' in t)
+    pg.fill('form.dep-f [name=lib]', 'Wifi'); pg.fill('form.dep-f [name=m]', '40'); pg.select_option('form.dep-f [name=rec]', 'mois'); pg.wait_for_timeout(200)
+    ok('finances : libellé gardé en passant en permanente', pg.input_value('form.dep-f [name=lib]') == 'Wifi')
+    pg.fill('form.dep-f [name=d]', '2026-01-10'); pg.click('form.dep-f button[type=submit]'); pg.wait_for_timeout(400)
+    ok('finances : facture permanente enregistrée', any(x['lib'] == 'Wifi' and x['rec'] == 'mois' for x in J(pg, "JSON.parse(localStorage.getItem('bove-appli-demo')).kv.depenses")))
+    pg.click('[data-act=depf][data-k=perm]'); pg.wait_for_timeout(200); ok('finances : charges permanentes listées', 'Wifi' in pg.inner_text('#fact'))
     # supprimer la fiche débloque
     pg.goto(URL + '#tournages/' + tg['id']); pg.wait_for_timeout(300); pg.click('[data-act=tgtab][data-k=fiche]'); pg.click('[data-act=tgsuppr]'); pg.wait_for_timeout(400)
     ok('fiche supprimée et jours débloqués', not any(x.get('tid') == tg['id'] for x in J(pg, "JSON.parse(localStorage.getItem('bove-appli-demo')).kv.bloques")))
     # exemples retirés
     pg.click('#nav [data-v=equipe]'); pg.wait_for_timeout(300); pg.click('[data-act=exemples]'); pg.wait_for_timeout(500)
     d = J(pg, "JSON.parse(localStorage.getItem('bove-appli-demo'))")
-    ok('exemples retirés', not any(x.get('ex') for x in d['tg'] + d['tk'] + d['kv'].get('recettes', [])) and d['kv']['appli']['exemples'] == 'retires')
+    ok('exemples retirés', not any(x.get('ex') for x in d['tg'] + d['tk'] + d['kv'].get('recettes', []) + d['kv'].get('depenses', [])) and d['kv']['appli']['exemples'] == 'retires')
     ok('vraies tâches gardées', any(x['titre'] == 'Tondre la cour' for x in d['tk']))
     pg.reload(); pg.wait_for_timeout(700); d = J(pg, "JSON.parse(localStorage.getItem('bove-appli-demo'))")
     ok('exemples pas recréés au rechargement', not any(x.get('ex') for x in d['tg']))

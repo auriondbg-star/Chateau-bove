@@ -177,11 +177,13 @@ async function semerExemples() {
   await DB.sauver('taches', { id: 'ex-tk2', ex: 1, titre: "Exemple : tondre l'allée de buis", pour: autre, date: j(6), cat: 'entretien', cree: new Date().toISOString() });
   await DB.sauver('taches', { id: 'ex-tk3', ex: 1, titre: 'Exemple : rentrer du bois pour le poêle', pour: S.moi, date: j(-1), cat: 'entretien', fait: 1, cree: new Date().toISOString() });
   await DB.kvSet('recettes', [...(S.kv.recettes || []), { id: 'ex-r1', ex: 1, date: j(-2), lib: 'Exemple : versement Airbnb', cat: 'logements', montant: 150 }]);
+  await DB.kvSet('depenses', [...(S.kv.depenses || []), { id: 'ex-f1', ex: 1, lib: 'Exemple : abonnement internet', cat: 'internet', montant: 40, date: j(-40), rec: 'mois' }, { id: 'ex-f2', ex: 1, lib: 'Exemple : facture du plombier', cat: 'entretien', montant: 180, date: j(-3), rec: 'non', paye: false }]);
 }
-const nbExemples = () => S.tg.filter((x) => x.ex).length + S.tk.filter((x) => x.ex).length + (S.kv.recettes || []).filter((x) => x.ex).length;
+const nbExemples = () => S.tg.filter((x) => x.ex).length + S.tk.filter((x) => x.ex).length + (S.kv.recettes || []).filter((x) => x.ex).length + (S.kv.depenses || []).filter((x) => x.ex).length;
 async function retirerExemples() {
   for (const t of S.tg.filter((x) => x.ex)) { await syncBlocsTournage(t, true); await DB.suppr('tournages', t.id); }
   for (const t of S.tk.filter((x) => x.ex)) await DB.suppr('taches', t.id);
   await DB.kvSet('recettes', (S.kv.recettes || []).filter((x) => !x.ex));
+  if ((S.kv.depenses || []).some((x) => x.ex)) await DB.kvSet('depenses', S.kv.depenses.filter((x) => !x.ex));
   await majAppli({ exemples: 'retires' });
 }

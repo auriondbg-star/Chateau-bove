@@ -246,12 +246,14 @@ async function semerExemples() {
   await DB.sauver('taches', { id: 'ex-tk2', ex: 1, titre: "Exemple : tondre l'allée de buis", pour: autre, date: j(6), cat: 'entretien', cree: new Date().toISOString() });
   await DB.sauver('taches', { id: 'ex-tk3', ex: 1, titre: 'Exemple : rentrer du bois pour le poêle', pour: S.moi, date: j(-1), cat: 'entretien', fait: 1, cree: new Date().toISOString() });
   await DB.kvSet('recettes', [...(S.kv.recettes || []), { id: 'ex-r1', ex: 1, date: j(-2), lib: 'Exemple : versement Airbnb', cat: 'logements', montant: 150 }]);
+  await DB.kvSet('depenses', [...(S.kv.depenses || []), { id: 'ex-f1', ex: 1, lib: 'Exemple : abonnement internet', cat: 'internet', montant: 40, date: j(-40), rec: 'mois' }, { id: 'ex-f2', ex: 1, lib: 'Exemple : facture du plombier', cat: 'entretien', montant: 180, date: j(-3), rec: 'non', paye: false }]);
 }
-const nbExemples = () => S.tg.filter((x) => x.ex).length + S.tk.filter((x) => x.ex).length + (S.kv.recettes || []).filter((x) => x.ex).length;
+const nbExemples = () => S.tg.filter((x) => x.ex).length + S.tk.filter((x) => x.ex).length + (S.kv.recettes || []).filter((x) => x.ex).length + (S.kv.depenses || []).filter((x) => x.ex).length;
 async function retirerExemples() {
   for (const t of S.tg.filter((x) => x.ex)) { await syncBlocsTournage(t, true); await DB.suppr('tournages', t.id); }
   for (const t of S.tk.filter((x) => x.ex)) await DB.suppr('taches', t.id);
   await DB.kvSet('recettes', (S.kv.recettes || []).filter((x) => !x.ex));
+  if ((S.kv.depenses || []).some((x) => x.ex)) await DB.kvSet('depenses', S.kv.depenses.filter((x) => !x.ex));
   await majAppli({ exemples: 'retires' });
 }
 
@@ -801,28 +803,127 @@ function finances(an) {
   const mois = CATS.map(() => Array(12).fill(0)); I.forEach((x) => { const c = CATS.findIndex((k) => k[0] === x.cat); mois[c < 0 ? 4 : c][+x.d.slice(5, 7) - 1] += x.mt; });
   return { ca: somme(I.map((x) => x.mt)), encaisse: somme(I.map((x) => Math.min(x.mt, x.enc))), mois, items: I, mouv: mouv.filter((m) => (m.d || '').startsWith(String(an))).sort((a, b) => (b.d || '').localeCompare(a.d || '')) };
 }
-let finAn = new Date().getFullYear(), finMois = new Date().getMonth();
+// ---------- DÉPENSES : factures ponctuelles ou permanentes (wifi, impôts, assurance…) ----------
+const DEP_CATS = [['energie', 'Électricité et chauffage'], ['eau', 'Eau'], ['internet', 'Internet, wifi, téléphone'], ['assurance', 'Assurances'], ['impots', 'Impôts et taxes'], ['entretien', 'Entretien et travaux'], ['menage', 'Ménage et linge'], ['fournitures', 'Fournitures et équipement'], ['honoraires', 'Comptable et honoraires'], ['commissions', 'Commissions (Airbnb, Stripe)'], ['autre', 'Autre']];
+const DEP_LAB = Object.fromEntries(DEP_CATS);
+const DEP_COUL = ['#B59A4C', '#7FA3B8', '#8C7BB0', '#5F7A96', '#9B3B2E', '#B98A6A', '#C6A660', '#7E9A80', '#A88F6A', '#6C8C8C', '#9AA39E'];
+const REC = { non: 'Une seule fois', mois: 'Tous les mois', trimestre: 'Tous les trimestres', an: 'Tous les ans' };
+const PAS = { mois: 1, trimestre: 3, an: 12 };
+const depenses = () => Array.isArray(S.kv.depenses) ? S.kv.depenses : [];
+const permanente = (x) => x.rec && x.rec !== 'non';
+const active = (x) => permanente(x) && (!x.fin || x.fin >= auj());
+function occurrences(x, an) {
+  if (!okDate(x.date)) return [];
+  if (!permanente(x)) return x.date.startsWith(String(an)) ? [x.date] : [];
+  const out = [], d0 = D(x.date), j0 = d0.getDate();
+  for (let i = 0; i < 1200; i++) {
+    const m = d0.getMonth() + i * PAS[x.rec], y = d0.getFullYear() + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+    const k = iso(new Date(y, mm, Math.min(j0, new Date(y, mm + 1, 0).getDate()), 12));
+    if ((x.fin && k > x.fin) || +k.slice(0, 4) > an) break;
+    if (k.startsWith(String(an))) out.push(k);
+  }
+  return out;
+}
+function depensesAn(an) {
+  const t = auj(), L = [];
+  depenses().forEach((x) => occurrences(x, an).forEach((d) => L.push({ d, x, mt: nombre(x.montant), paye: permanente(x) ? d <= t : !!x.paye })));
+  const mois = Array(12).fill(0), cats = {}; L.forEach((o) => { mois[+o.d.slice(5, 7) - 1] += o.mt; cats[o.x.cat] = (cats[o.x.cat] || 0) + o.mt; });
+  return { L: L.sort((a, b) => b.d.localeCompare(a.d)), total: somme(L.map((o) => o.mt)), mois, cats, aPayer: somme(L.filter((o) => !o.paye).map((o) => o.mt)) };
+}
+const parMois = (x) => nombre(x.montant) / PAS[x.rec];
+const prochaine = (x) => { const t = auj(); for (const an of [+t.slice(0, 4), +t.slice(0, 4) + 1]) { const k = occurrences(x, an).find((d) => d > t); if (k) return k; } return ''; };
+
+// ---------- FINANCES ----------
+let finAn = new Date().getFullYear(), finMois = new Date().getMonth(), depF = 'toutes', depRec = 'non';
 V.finances = () => {
-  const f = finances(finAn), fp = finances(finAn - 1), reste = f.ca - f.encaisse, tm = Array.from({ length: 12 }, (_, i) => somme(f.mois.map((c) => c[i]))), mx = Math.max(1, ...tm);
+  const f = finances(finAn), fp = finances(finAn - 1), dp = depensesAn(finAn), dpp = depensesAn(finAn - 1);
+  const res = f.ca - dp.total, resP = fp.ca - dpp.total, reste = f.ca - f.encaisse;
+  const tm = Array.from({ length: 12 }, (_, i) => somme(f.mois.map((c) => c[i]))), mx = Math.max(1, ...tm, ...dp.mois);
   const ans = [...new Set([new Date().getFullYear(), new Date().getFullYear() - 1, finAn])].sort((a, b) => b - a);
-  return `<div class="barre"><div class="filt">${ans.map((y) => `<button type="button" data-act="finan" data-y="${y}" aria-pressed="${finAn === y}">${y}</button>`).join('')}</div><button class="btn o" type="button" data-act="recvoir">Ajouter une recette</button></div>
-  <div class="fin-top"><div><span class="lab">Chiffre d'affaires ${finAn}</span><span class="num">${eur0(f.ca)}</span>${fp.ca ? `<span class="${f.ca >= fp.ca ? 'up' : 'down'}">${f.ca >= fp.ca ? '+' : ''}${Math.round((f.ca / fp.ca - 1) * 100)} % par rapport à ${finAn - 1} (${eur0(fp.ca)})</span>` : '<span class="ex">rien en ' + (finAn - 1) + ' pour comparer</span>'}</div>
-  <div><span class="lab">Encaissé</span><span class="num m">${eur0(f.encaisse)}</span><span class="ex">sur le compte</span></div>
-  <div><span class="lab">À encaisser</span><span class="num m">${eur0(reste)}</span><span class="ex">soldes et séjours à venir</span></div></div>
-  <div class="cols"><section class="sec"><h3>Mois par mois</h3>
-   <div class="chart">${tm.map((v, i) => `<button type="button" data-act="finmois" data-m="${i}" aria-label="${MOIS[i]} : ${eur0(v)}" aria-pressed="${finMois === i}" data-v="${eur0(v)}" style="--h:${v / mx * 100}%">${CATS.map(([, , c], ci) => ci).reverse().map((ci) => f.mois[ci][i] ? `<i style="--c:var(${CATS[ci][2]});height:${f.mois[ci][i] / mx * 100}%"></i>` : '').join('')}</button>`).join('')}</div>
-   <div class="months">${MOIS.map((m) => `<span>${m}</span>`).join('')}</div>
-   <div class="leg">${CATS.map(([k, l, c]) => `<span class="k" style="--c:var(${c})">${l}</span>`).join('')}</div>
-   <p class="ex" style="margin-top:10px">${maj1(D(finAn + '-' + String(finMois + 1).padStart(2, '0') + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))} : ${eur0(tm[finMois])}. Touchez un mois pour voir son total. Chaque montant compte le mois de l'événement ou de l'arrivée.</p></section>
-  <section class="sec"><h3>Par activité</h3>${CATS.map(([k, l, c], ci) => { const v = somme(f.mois[ci]); return v || k !== 'autre' ? `<div class="rep"><span>${l}</span><span class="tr"><i style="--c:var(${c});width:${f.ca ? v / f.ca * 100 : 0}%"></i></span><span class="r num">${eur0(v)}</span></div>` : ''; }).join('')}
-   <div class="tva" style="margin-top:20px"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>Seuil de franchise de TVA</span><span class="num" style="font-size:18px">${Math.round(f.ca / TVA_SEUIL * 100)} %</span></div><div class="tr"><i style="width:${Math.min(100, f.ca / TVA_SEUIL * 100)}%"></i></div><p class="ex" style="margin-top:6px">Repère de ${eur0(TVA_SEUIL)} tiré de l'étude juridique, à vérifier avec le comptable.</p></div></section></div>
-  <section class="sec" style="margin-top:20px"><h3>Mouvements ${finAn}</h3>${f.mouv.length ? `<table class="tbl" style="border:0"><tbody>${f.mouv.slice(0, 40).map((m) => `<tr><td style="white-space:nowrap">${fmtC(m.d)}</td><td>${m.h ? `<a href="${m.h}" style="color:inherit">${esc(m.lib)}</a>` : esc(m.lib)}<br><span class="ex">${esc(m.note)}</span></td><td class="r num" style="font-size:19px">${eur(m.mt)}</td><td class="r"><span class="st ${m.ok ? 'st-ok' : 'st-nouvelle'}">${m.ok ? 'Reçu' : 'À encaisser'}</span>${m.rid ? ` <button class="x" type="button" data-act="recsuppr" data-id="${esc(m.rid)}" aria-label="Supprimer cette recette">×</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="ex">Aucun mouvement cette année.</p>'}
+  const perm = depenses().filter(active), permMois = somme(perm.map(parMois));
+  const evo = (a, b) => b ? `<small class="${a >= b ? 'fh-up' : 'fh-down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a / b - 1) * 100))} % par rapport à ${finAn - 1}</small>` : `<small>rien en ${finAn - 1} pour comparer</small>`;
+  const grad = [0.25, 0.5, 0.75, 1].map((p) => `<span style="bottom:${p * 100}%"><em>${eur0(mx * p)}</em></span>`).join('');
+  const lignesMois = [...f.items.filter((x) => +x.d.slice(5, 7) - 1 === finMois).map((x) => ({ lib: x.lib, mt: x.mt, s: 1 })), ...dp.L.filter((o) => +o.d.slice(5, 7) - 1 === finMois).map((o) => ({ lib: o.x.lib, mt: o.mt, s: -1 }))];
+  const repart = (paires, tot) => paires.length ? paires.sort((a, b) => b[1] - a[1]).map(([l, v, c]) => `<div class="rep"><span>${esc(l)}</span><span class="tr"><i style="--c:${c};width:${tot ? v / tot * 100 : 0}%"></i></span><span class="r num">${eur0(v)}</span></div>`).join('') : '<p class="ex">Rien pour cette année.</p>';
+  const DL = dp.L.filter((o) => depF === 'toutes' || (depF === 'apayer' ? !o.paye : false));
+  return `<section class="fin-hero"><div class="fh-tete"><h3>Finances ${finAn}</h3><div class="fh-ans">${ans.map((y) => `<button type="button" data-act="finan" data-y="${y}" aria-pressed="${finAn === y}">${y}</button>`).join('')}</div></div>
+  <div class="fh-k"><div><span>Chiffre d'affaires</span><b class="num">${eur0(f.ca)}</b>${evo(f.ca, fp.ca)}</div>
+  <div><span>Dépenses</span><b class="num">${eur0(dp.total)}</b><small>dont ${eur0(permMois)} de charges permanentes par mois</small></div>
+  <div class="fh-ben"><span>Bénéfice</span><b class="num">${eur0(res)}</b>${f.ca ? `<small>${Math.round(res / f.ca * 100)} % du chiffre d'affaires</small>` : evo(res, resP)}</div></div>
+  <div class="fh-s"><span>Encaissé <b>${eur0(f.encaisse)}</b></span><span>À encaisser <b>${eur0(reste)}</b></span><span>Factures à payer <b>${eur0(dp.aPayer)}</b></span><span>TVA : ${Math.round(f.ca / TVA_SEUIL * 100)} % du seuil de ${eur0(TVA_SEUIL)}</span></div></section>
+
+  <div class="cols fin2"><section class="sec"><div class="calh"><h3>Mois par mois</h3><span class="k" style="--c:var(--buis)">Recettes</span><span class="k" style="--c:var(--gold-l)">Dépenses</span></div>
+   <div class="ch2"><div class="ch2-g">${grad}</div>${tm.map((v, i) => `<button type="button" data-act="finmois" data-m="${i}" aria-pressed="${finMois === i}" aria-label="${MOIS[i]} : recettes ${eur0(v)}, dépenses ${eur0(dp.mois[i])}"><i class="rec" style="height:${v / mx * 100}%"></i><i class="dep" style="height:${dp.mois[i] / mx * 100}%"></i></button>`).join('')}</div>
+   <div class="months">${MOIS.map((m, i) => `<span class="${finMois === i ? 'on' : ''}">${m}</span>`).join('')}</div></section>
+  <section class="sec fin-mois"><h3>${maj1(D(finAn + '-' + String(finMois + 1).padStart(2, '0') + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</h3>
+   <div class="fm-k"><div><span>Recettes</span><b class="num">${eur0(tm[finMois])}</b></div><div><span>Dépenses</span><b class="num">${eur0(dp.mois[finMois])}</b></div><div><span>Résultat</span><b class="num ${tm[finMois] - dp.mois[finMois] < 0 ? 'neg' : ''}">${eur0(tm[finMois] - dp.mois[finMois])}</b></div></div>
+   ${lignesMois.length ? `<ul class="fm-l">${lignesMois.slice(0, 10).map((l) => `<li><span>${esc(l.lib)}</span><b class="${l.s < 0 ? 'neg' : 'pos'}">${l.s < 0 ? '−' : '+'} ${eur(l.mt)}</b></li>`).join('')}</ul>` : '<p class="ex">Rien ce mois-ci.</p>'}
+   <p class="ex" style="margin-top:8px">Touchez un mois du graphique.</p></section></div>
+
+  <div class="cols" style="margin-top:20px"><section class="sec"><h3>Recettes par activité</h3>${repart(CATS.map(([, l, c], ci) => [l, somme(f.mois[ci]), 'var(' + c + ')']).filter((x) => x[1]), f.ca)}</section>
+  <section class="sec"><h3>Dépenses par catégorie</h3>${repart(DEP_CATS.map(([k, l], i) => [l, dp.cats[k] || 0, DEP_COUL[i]]).filter((x) => x[1]), dp.total)}</section></div>
+
+  <section class="sec" id="fact" style="margin-top:20px"><div class="barre"><h3>Factures et dépenses</h3><div class="filt">${[['toutes', 'Toutes ' + finAn], ['perm', 'Charges permanentes'], ['apayer', 'À payer']].map(([k, l]) => `<button type="button" data-act="depf" data-k="${k}" aria-pressed="${depF === k}">${l}</button>`).join('')}</div></div>
+   <form class="dep-f" data-act="depajout"><label class="f l">Facture<input name="lib" maxlength="100" placeholder="Ex. : abonnement wifi, taxe foncière, plombier" required></label>
+    <label class="f">Catégorie<select name="cat">${DEP_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label class="f">Montant (€)<input name="m" inputmode="decimal" required></label>
+    <label class="f">${depRec === 'non' ? 'Date' : 'Premier paiement'}<input type="date" name="d" value="${auj()}"></label>
+    <label class="f">Permanente ?<select name="rec" data-ch="deprec">${Object.entries(REC).map(([k, l]) => `<option value="${k}" ${k === depRec ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${depRec === 'non' ? '<label class="ck dep-ck"><input type="checkbox" name="paye" checked> Déjà payée</label>' : '<label class="f">Jusqu\'au (facultatif)<input type="date" name="fin"></label>'}
+    <label class="f l">Pièce jointe (photo ou PDF, facultatif)<input type="file" name="fichier" accept="image/*,application/pdf"></label>
+    <button class="btn" type="submit">Ajouter la facture</button></form>
+   ${depF === 'perm' ? (depenses().filter(permanente).length ? `<table class="tbl" style="margin-top:14px"><thead><tr><th>Charge</th><th>Montant</th><th>Prochaine</th><th></th></tr></thead><tbody>${depenses().filter(permanente).map((x) => `<tr><td><b>${esc(x.lib)}</b><br><span class="ex">${esc(DEP_LAB[x.cat] || '')} · ${REC[x.rec].toLowerCase()} depuis le ${fmt(x.date)}${x.fin ? ' · jusqu\'au ' + fmt(x.fin) : ''}</span></td><td class="r"><span class="num" style="font-size:19px">${eur(nombre(x.montant))}</span><br><span class="ex">${eur(parMois(x))} / mois</span></td><td>${active(x) ? fmtC(prochaine(x)) : '<span class="ex">arrêtée</span>'}</td><td class="r">${x.fichier ? `<button class="lk" type="button" data-act="depvoir" data-id="${esc(x.id)}">Pièce</button> ` : ''}${active(x) ? `<button class="lk" type="button" data-act="depstop" data-id="${esc(x.id)}">Arrêter</button>` : ''}<button class="x" type="button" data-act="depsuppr" data-id="${esc(x.id)}" aria-label="Supprimer">×</button></td></tr>`).join('')}</tbody></table><p class="ex" style="margin-top:8px">Total : ${eur(permMois)} par mois, soit ${eur0(permMois * 12)} par an.</p>` : '<p class="vide">Aucune charge permanente. Choisissez « Tous les mois » ou « Tous les ans » en ajoutant une facture (wifi, assurance, impôts…).</p>')
+   : DL.length ? `<table class="tbl" style="margin-top:14px"><thead><tr><th>Date</th><th>Facture</th><th class="r">Montant</th><th>Payée</th><th></th></tr></thead><tbody>${DL.slice(0, 80).map((o) => `<tr><td style="white-space:nowrap">${fmtC(o.d)}</td><td><b>${esc(o.x.lib)}</b><br><span class="ex">${esc(DEP_LAB[o.x.cat] || '')}${permanente(o.x) ? ' · ' + REC[o.x.rec].toLowerCase() : ''}${o.x.ex ? ' · exemple' : ''}</span></td><td class="r num" style="font-size:19px">${eur(o.mt)}</td><td>${permanente(o.x) ? `<span class="st ${o.paye ? 'st-ok' : ''}">${o.paye ? 'payée' : 'à venir'}</span>` : `<input type="checkbox" data-ch="deppaye" data-id="${esc(o.x.id)}" ${o.paye ? 'checked' : ''} aria-label="Payée" style="width:20px;height:20px;accent-color:#2F4A35">`}</td><td class="r">${o.x.fichier ? `<button class="lk" type="button" data-act="depvoir" data-id="${esc(o.x.id)}">Pièce</button>` : ''}${permanente(o.x) ? '' : `<button class="x" type="button" data-act="depsuppr" data-id="${esc(o.x.id)}" aria-label="Supprimer">×</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="vide">Aucune facture ici.</p>'}
+   <div class="btns" style="margin-top:14px"><button class="btn o" type="button" data-act="comptable">Copier le tableau pour le comptable</button></div>
+   <p class="ex" style="margin-top:8px">Une charge permanente compte toute seule chaque mois, trimestre ou année. « Arrêter » la termine sans effacer le passé.</p></section>
+
+  <section class="sec" style="margin-top:20px"><h3>Recettes ${finAn}</h3>${f.mouv.length ? `<table class="tbl" style="border:0"><tbody>${f.mouv.slice(0, 40).map((m) => `<tr><td style="white-space:nowrap">${fmtC(m.d)}</td><td>${m.h ? `<a href="${m.h}" style="color:inherit">${esc(m.lib)}</a>` : esc(m.lib)}<br><span class="ex">${esc(m.note)}</span></td><td class="r num" style="font-size:19px">${eur(m.mt)}</td><td class="r"><span class="st ${m.ok ? 'st-ok' : 'st-nouvelle'}">${m.ok ? 'Reçu' : 'À encaisser'}</span>${m.rid ? ` <button class="x" type="button" data-act="recsuppr" data-id="${esc(m.rid)}" aria-label="Supprimer cette recette">×</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="ex">Aucune recette cette année.</p>'}
   <form class="ajout rec" id="rec-f" data-act="recajout" style="margin-top:16px"><label class="f">Date<input type="date" name="d" value="${auj()}"></label><label class="f">Libellé<input name="lib" maxlength="100" placeholder="Ex. : versement Airbnb de novembre" required></label><label class="f">Activité<select name="cat">${CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="f">Montant (€)<input name="m" inputmode="decimal" required></label><button class="btn" type="submit">Ajouter</button></form>
-  <p class="ex" style="margin-top:8px">Les séjours payés par carte s'ajoutent seuls. Pour les mariages, séminaires et tournages : saisissez le montant et les paiements reçus dans la demande ou la fiche. Les versements Airbnb s'ajoutent ici.</p></section>`;
+  <p class="ex" style="margin-top:8px">Les séjours payés par carte s'ajoutent seuls. Mariages, séminaires et tournages : montant et paiements reçus dans la demande ou la fiche. Versements Airbnb : ici.</p></section>`;
 };
-ACT.recvoir = () => { const f = $('rec-f'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.lib.focus({ preventScroll: true }); } };
 ACT.finan = (b) => { finAn = +b.dataset.y; rendre(); };
 ACT.finmois = (b) => { finMois = +b.dataset.m; rendre(); };
+ACT.depf = (b) => { depF = b.dataset.k; rendre(); };
+CHG.deprec = (s) => { depRec = s.value; const f = s.form, keep = { lib: f.lib.value, cat: f.cat.value, m: f.m.value, d: f.d.value }; rendre(); const g = document.querySelector('.dep-f'); if (g) Object.entries(keep).forEach(([k, v]) => { g[k].value = v; }); };
+const depCur = (id) => depenses().find((x) => x.id === id);
+ACT.depajout = async (f) => {
+  const m = nombre(f.m.value), lib = f.lib.value.trim(); if (!m || !lib) return toast('Indiquez la facture et son montant.');
+  const x = { id: nid('f'), lib: lib.slice(0, 100), cat: f.cat.value, montant: m, date: f.d.value || auj(), rec: f.rec.value, par: S.moi, cree: new Date().toISOString() };
+  if (x.rec === 'non') x.paye = f.paye && f.paye.checked; else if (f.fin && f.fin.value) x.fin = f.fin.value;
+  const file = f.fichier.files && f.fichier.files[0];
+  if (file) {
+    if (file.size > 10 * 1024 * 1024) return toast('La pièce jointe dépasse 10 Mo.');
+    if (!CLOUD) toast('Mode démonstration : la pièce jointe n\'est pas gardée.');
+    else {
+      const chemin = x.date.slice(0, 4) + '/' + x.id + '-' + file.name.normalize('NFD').replace(/[^\w.-]+/g, '_').slice(-60);
+      const { error } = await SB.storage.from('factures').upload(chemin, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (error) toast("La pièce jointe n'a pas pu être enregistrée (rangement des factures pas encore installé : tools/supabase/ajout-factures.sql). La facture est gardée sans pièce.");
+      else x.fichier = chemin;
+    }
+  }
+  await DB.kvSet('depenses', [...depenses(), x]); finAn = +x.date.slice(0, 4); depRec = 'non'; toast('Facture ajoutée.'); rendre();
+};
+CHG.deppaye = async (i) => { const x = depCur(i.dataset.id); x.paye = i.checked; await DB.kvSet('depenses', depenses().slice()); rendre(); };
+ACT.depstop = async (b) => { const x = depCur(b.dataset.id); if (!confirm('Arrêter « ' + x.lib + ' » à partir d\'aujourd\'hui ? Les paiements passés restent comptés.')) return; x.fin = auj(); await DB.kvSet('depenses', depenses().slice()); rendre(); };
+ACT.depsuppr = async (b) => {
+  const x = depCur(b.dataset.id); if (!confirm('Supprimer « ' + x.lib + ' »' + (permanente(x) ? ' et tous ses paiements, passés compris' : '') + ' ? Cette action est définitive.')) return;
+  if (x.fichier && CLOUD) await SB.storage.from('factures').remove([x.fichier]);
+  await DB.kvSet('depenses', depenses().filter((y) => y.id !== x.id)); rendre();
+};
+ACT.depvoir = async (b) => {
+  const x = depCur(b.dataset.id); if (!x || !x.fichier || !CLOUD) return;
+  const w = window.open('', '_blank');
+  const { data, error } = await SB.storage.from('factures').createSignedUrl(x.fichier, 300);
+  if (error || !data) { if (w) w.close(); return toast("La pièce n'a pas pu être ouverte."); }
+  if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+};
+ACT.comptable = () => {
+  const f = finances(finAn), dp = depensesAn(finAn), L = ['Date\tType\tLibellé\tCatégorie\tMontant (€)\tÉtat'];
+  f.items.forEach((x) => L.push([x.d, 'Recette', x.lib, (CATS.find((c) => c[0] === x.cat) || [, 'Autre'])[1], String(x.mt).replace('.', ','), x.enc >= x.mt ? 'encaissé' : 'à encaisser'].join('\t')));
+  dp.L.slice().reverse().forEach((o) => L.push([o.d, 'Dépense', o.x.lib, DEP_LAB[o.x.cat] || '', String(o.mt).replace('.', ','), o.paye ? 'payé' : 'à payer'].join('\t')));
+  copier(L.join('\n'), 'Tableau ' + finAn + ' copié : collez-le dans un tableur ou un e-mail au comptable.');
+};
+ACT.recvoir = () => { const f = $('rec-f'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.lib.focus({ preventScroll: true }); } };
 ACT.recajout = async (f) => { const m = nombre(f.m.value); if (!m || !f.lib.value.trim()) return toast('Indiquez un libellé et un montant.'); await DB.kvSet('recettes', [...(S.kv.recettes || []), { id: nid('r'), date: f.d.value || auj(), lib: f.lib.value.trim().slice(0, 100), cat: f.cat.value, montant: m, par: S.moi }]); finAn = +(f.d.value || auj()).slice(0, 4); toast('Recette ajoutée.'); rendre(); };
 ACT.recsuppr = async (b) => { if (!confirm('Supprimer cette recette ?')) return; await DB.kvSet('recettes', (S.kv.recettes || []).filter((x) => x.id !== b.dataset.id)); rendre(); };
 
