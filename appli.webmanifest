@@ -11,8 +11,29 @@
   "background_color": "#2F4A35",
   "theme_color": "#2F4A35",
   "icons": [
-    { "src": "/appli-img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/appli-img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/appli-img/icone-masque.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/appli-img/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/appli-img/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/appli-img/icone-masque.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }

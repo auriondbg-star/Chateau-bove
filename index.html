@@ -1182,7 +1182,7 @@ footer .mark{color:var(--ink);font-size:1.6rem}
 <div id="admin" hidden>
   <div class="adm-bar wrap"><div class="inner">
     <span class="mark">La Bôve<small>Espace propriétaire</small></span>
-    <nav><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button><a class="adm-app" id="adm-app" href="/appli" title="Ouvrir l'appli La Bôve" aria-label="Ouvrir l'appli La Bôve" hidden><img src="/appli-img/icone-96.png" alt="" width="34" height="34"></a></nav>
+    <nav><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button><a class="adm-app" id="adm-app" href="/appli" target="_blank" onclick="try{localStorage.setItem('bove-pont',String(Date.now()))}catch(e){}" title="Ouvrir l'appli La Bôve" aria-label="Ouvrir l'appli La Bôve" hidden><img src="/appli-img/icone-96.png" alt="" width="34" height="34"></a></nav>
   </div></div>
 
   <div class="wrap" id="login-view">

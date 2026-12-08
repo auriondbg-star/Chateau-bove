@@ -187,6 +187,8 @@ async function demarrer() {
 (async () => {
   if (!CLOUD) { S.moi = 'moi@exemple.fr'; S.role = 'owner'; return demarrer(); }
   try {
+    // ouverte depuis l'icône de l'espace propriétaire du site : même connexion, même si « se souvenir » n'est pas coché
+    const pont = +(sGet('localStorage', 'bove-pont') || 0); if (pont && Date.now() - pont < 60000) sSet('sessionStorage', 'bove-live', '1'); sSet('localStorage', 'bove-pont', null);
     let { data: { session } } = await SB.auth.getSession();
     if (session && sGet('localStorage', 'bove-noremember') === '1' && !sGet('sessionStorage', 'bove-live')) { await SB.auth.signOut(); session = null; }
     if (session) { const r = await roleDe(session.user).catch(() => ''); if (r) { S.moi = session.user.email.toLowerCase(); S.role = r; return demarrer(); } await SB.auth.signOut(); }
