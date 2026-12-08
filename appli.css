@@ -178,7 +178,7 @@ label.f textarea{resize:vertical}
 @media (max-width:700px){.cal button.c{min-height:54px;padding:3px}.cal .e{font-size:0;padding:3px;border-left-width:3px}}
 .cal.petit button.c{min-height:52px}
 .leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
-.jour{margin-top:16px}
+.jour{margin-top:16px;border:1px solid var(--gold);background:var(--bg);padding:14px 16px}
 .jour ul{list-style:none;margin:0;padding:0}.jour li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .outils .info{font-size:14px;color:var(--buis)}

@@ -1,11 +1,12 @@
 
 // ---------- CALENDRIER : tout sur un seul calendrier ----------
 const CAL = { mois: '', filtre: 'tout', jour: '', mode: '', ancre: '', msg: '' };
-const BLOQ = { mariage: 'Mariage', seminaire: 'Séminaire', gite: 'Maison', appart: 'Appartement' };
+const BLOQ = { mariage: 'Mariage', seminaire: 'Séminaire', tournage: 'Tournage', gite: 'Maison', appart: 'Appartement' };
 function entreesDuJour(k, bm, gm, ga) {
   const L = [], f = CAL.filtre, b = bm.get(k);
   if (b && (f === 'tout' || (f === 'ev' && b.kind !== 'tournage') || (f === 'tg' && b.kind === 'tournage'))) {
-    if (b.kind === 'tournage') { const t = S.tg.find((x) => x.id === b.tid), j = t && (t.jours || []).find((x) => x.d === k); L.push({ c: 'tg', man: 0, txt: (j ? TG_J[j.t] : 'Tournage') + ' · ' + b.label, h: t ? lienFiche('tournages', t.id) : '', g: -1 }); }
+    if (b.kind === 'tournage' && b.tid) { const t = S.tg.find((x) => x.id === b.tid), j = t && (t.jours || []).find((x) => x.d === k); L.push({ c: 'tg', man: 0, txt: (j ? TG_J[j.t] : 'Tournage') + ' · ' + b.label, h: t ? lienFiche('tournages', t.id) : '', g: -1 }); }
+    else if (b.kind === 'tournage') L.push({ c: 'tg', man: 1, txt: 'Tournage bloqué' + (b.label && b.label !== 'Tournage' ? ' · ' + b.label : ''), h: '', g: b.g, cle: 'bloques' });
     else L.push({ c: b.kind, man: b.type === 'man', txt: b.type === 'man' ? BLOQ[b.kind] + ' bloqué' : KLAB[b.kind] + ' · ' + b.label, h: b.id ? lienFiche('demandes', b.id) : '', g: b.type === 'man' ? b.g : -1, cle: 'bloques' });
   }
   if (f === 'tout' || f === 'tg') S.tg.filter((t) => t.statut !== 'annule').forEach((t) => (t.jours || []).forEach((j) => {
@@ -35,28 +36,38 @@ V.calendrier = () => {
   const fin = (lead + nb) % 7; if (fin) for (let i = fin; i < 7; i++) g += '<div class="c o" aria-hidden="true"></div>';
   const jour = CAL.jour ? entreesDuJour(CAL.jour, bm, gm, ga) : null;
   return `<div class="barre"><div class="filt">${[['tout', 'Tout'], ['ev', 'Mariages et séminaires'], ['log', 'Logements'], ['tg', 'Tournages']].map(([k, l]) => `<button type="button" data-act="cfiltre" data-k="${k}" aria-pressed="${CAL.filtre === k}">${l}</button>`).join('')}</div>
-  <div class="outils">${CAL.mode ? `<span class="info">${esc(CAL.msg)}</span><button class="btn o" type="button" data-act="cmode" data-k="">Annuler</button>` : '<span class="ex">Bloquer des dates :</span>' + Object.entries(BLOQ).map(([k, l]) => `<button class="btn o" type="button" data-act="cmode" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="outils">${CAL.mode ? `<span class="info">${esc(CAL.msg)}</span><button class="btn o" type="button" data-act="cmode" data-k="">Annuler</button>` : '<span class="ex">Bloquer :</span>' + Object.entries(BLOQ).map(([k, l]) => `<button class="btn o" type="button" data-act="cmode" data-k="${k}">${l}</button>`).join('') + '<button class="btn d" type="button" data-act="cmode" data-k="debloquer">Débloquer</button>'}</div></div>
   ${CAL.msg && !CAL.mode ? `<p class="${CAL.err ? 'err' : 'okm'}">${esc(CAL.msg)}</p>` : ''}
   <section class="sec"><div class="calh"><h3>${maj1(m0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))}</h3><button class="ib" type="button" data-act="cmois" data-n="-1" aria-label="Mois précédent">‹</button><button class="btn o" type="button" data-act="cmois" data-n="0">Aujourd'hui</button><button class="ib" type="button" data-act="cmois" data-n="1" aria-label="Mois suivant">›</button></div>
   <div class="cal">${g}</div>
-  <div class="leg"><span class="k k-mariage">Mariage</span><span class="k k-seminaire">Séminaire</span><span class="k k-gite">Maison, appartement, Airbnb</span><span class="k k-tournage">Tournage</span><span class="k k-menage">Ménage</span><span class="ex">Rayé : bloqué à la main. Pointillé : prévu, pas encore confirmé.</span></div>
+  <div class="leg"><span class="k k-mariage">Mariage</span><span class="k k-seminaire">Séminaire</span><span class="k k-gite">Maison, appartement, Airbnb</span><span class="k k-tournage">Tournage</span><span class="k k-menage">Ménage</span><span class="ex">Rayé : bloqué à la main (bouton « Débloquer » pour libérer). Pointillé : prévu, pas encore confirmé.</span></div>
   ${jour ? `<div class="jour"><h3 class="h3" style="font-size:21px">${esc(maj1(longue(CAL.jour)))}</h3>${jour.length ? `<ul>${jour.map((e) => `<li><span class="k" style="--c:var(${COUL[e.c] || '--muted'})">${e.h ? `<a href="${e.h}">${esc(e.txt)}</a>` : esc(e.txt)}${e.airbnb ? ' · à modifier sur Airbnb' : ''}</span>${e.g >= 0 ? `<button class="btn d" type="button" data-act="cdebloque" data-cle="${e.cle}" data-g="${e.g}">Débloquer</button>` : ''}</li>`).join('')}</ul>` : '<p class="ex">Rien ce jour-là.</p>'}</div>` : ''}
   <p class="ex" style="margin-top:12px">Les visiteurs du site voient seulement « Réservé ». ${(S.kv.airbnb || {}).maj ? 'Airbnb synchronisé le ' + new Date(S.kv.airbnb.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : 'Airbnb : à relier dans Équipe et réglages.'}</p></section>`;
 };
 ACT.cfiltre = (b) => { CAL.filtre = b.dataset.k; rendre(); };
 ACT.cmois = (b) => { const n = +b.dataset.n, m = D(CAL.mois); CAL.mois = n ? iso(new Date(m.getFullYear(), m.getMonth() + n, 1, 12)) : auj().slice(0, 8) + '01'; rendre(); };
-ACT.cmode = (b) => { CAL.mode = b.dataset.k; CAL.ancre = ''; CAL.survol = ''; CAL.err = 0; CAL.msg = CAL.mode ? 'Bloquer : ' + BLOQ[CAL.mode] + '. Touchez le premier jour, puis le dernier (deux fois le même jour pour un seul jour' + (CAL.mode === 'mariage' ? ', ou le week-end entier' : '') + ').' : ''; rendre(); };
-ACT.cjour = (b) => {
+ACT.cmode = (b) => { CAL.mode = b.dataset.k; CAL.ancre = ''; CAL.survol = ''; CAL.err = 0; CAL.msg = !CAL.mode ? '' : CAL.mode === 'debloquer' ? 'Débloquer : touchez un jour bloqué (rayé). Toute la période bloquée avec lui sera libérée.' : 'Bloquer : ' + BLOQ[CAL.mode] + '. Touchez le premier jour, puis le dernier (deux fois le même jour pour un seul jour' + (CAL.mode === 'mariage' ? ', ou le week-end entier' : '') + ').'; rendre(); };
+const voirJour = () => { const j = document.querySelector('.jour'); if (j) j.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+ACT.cjour = async (b) => {
   const k = b.dataset.k;
-  if (!CAL.mode) { CAL.jour = CAL.jour === k ? '' : k; CAL.msg = ''; rendre(); return; }
+  if (CAL.mode === 'debloquer') {
+    const E = entreesDuJour(k, blockedMap(), gMap('gite'), gMap('appart')).filter((e) => e.g >= 0);
+    if (!E.length) { CAL.msg = 'Rien de bloqué à la main le ' + longue(k) + '. Une réservation confirmée se libère en changeant son statut, un tournage depuis sa fiche.'; CAL.err = 1; CAL.mode = ''; CAL.jour = k; rendre(); voirJour(); return; }
+    CAL.mode = ''; CAL.jour = k;
+    for (const e of E) { const L = blocs(e.cle).slice(), x = L[e.g]; if (!x) continue; const d = (x.days || []).slice().sort(); if (!confirm('Débloquer ' + e.txt.toLowerCase() + ', ' + periode(d[0], d[d.length - 1]).toLowerCase() + ' ?')) continue; L.splice(e.g, 1); await DB.kvSet(e.cle, L); }
+    CAL.msg = 'Fait.'; CAL.err = 0; rendre(); return;
+  }
+  if (!CAL.mode) { CAL.jour = CAL.jour === k ? '' : k; CAL.msg = ''; rendre(); if (CAL.jour) voirJour(); return; }
   if (!CAL.ancre) { CAL.ancre = k; CAL.msg = 'Début : ' + longue(k) + '. Touchez le dernier jour.'; rendre(); return; }
   const [a, z] = [CAL.ancre, k].sort(), p = CAL.mode, lodg = isLodg(p);
   const want = a === z ? (p === 'mariage' ? weDays(a) : [a]) : rangeDays(a, z);
   const m = lodg ? gMap(p) : blockedMap(), c = want.find((x) => m.has(x));
   CAL.ancre = ''; CAL.mode = '';
   if (c) { const x = m.get(c); CAL.err = 1; CAL.msg = 'Impossible : le ' + longue(c) + ' est déjà pris (' + (x.type === 'airbnb' ? 'Airbnb' : x.label) + '). Rien n\'a été bloqué.'; rendre(); return; }
-  if (lodg) DB.kvSet(p + '-bloques', [...blocs(p + '-bloques'), { days: want }]); else DB.kvSet('bloques', [...blocs('bloques'), { kind: p, days: want }]);
-  CAL.err = 0; CAL.msg = BLOQ[p] + ' : ' + periode(want[0], want[want.length - 1]).toLowerCase() + ' bloqué. Les visiteurs voient « Réservé ».'; CAL.jour = want[0]; rendre();
+  let label = '';
+  if (p === 'tournage') { label = (prompt('Nom de la production (facultatif) :', '') || '').trim().slice(0, 60); }
+  if (lodg) DB.kvSet(p + '-bloques', [...blocs(p + '-bloques'), { days: want }]); else DB.kvSet('bloques', [...blocs('bloques'), p === 'tournage' ? { kind: p, days: want, label: label || 'Tournage' } : { kind: p, days: want }]);
+  CAL.err = 0; CAL.msg = BLOQ[p] + ' : ' + periode(want[0], want[want.length - 1]).toLowerCase() + ' bloqué. Les visiteurs voient « Réservé ». Pour libérer ces dates : bouton « Débloquer ».'; CAL.jour = want[0]; rendre(); voirJour();
 };
 document.addEventListener('mouseover', (e) => { if (!CAL.ancre) return; const b = e.target.closest('[data-act=cjour]'); if (b && CAL.survol !== b.dataset.k) { CAL.survol = b.dataset.k; rendre(); } });
 ACT.cdebloque = (b) => {

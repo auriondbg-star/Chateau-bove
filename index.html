@@ -1626,7 +1626,7 @@ function isWE(d){const w=d.getDay();return w===5||w===6||w===0}
 function reqKeys(r){if(!isLodg(r.type)&&r.dates&&r.dates.length)return r.dates.slice().sort();if(!r.date)return[];if(isLodg(r.type))return r.depart?nights(r.date,r.depart):[];return daysFor(r.type,r.date,r.jours)}
 // carte jour par jour : date -> {type: conf|man, kind: mariage|seminaire, label, id, first}
 function blockedMap(){if(CLOUD&&!logged())return occMap('event');const m=new Map();
- loadBlocks().forEach((b,gi)=>b.days.forEach((k,i)=>m.set(k,{type:'man',kind:b.kind,label:b.kind==='tournage'?'Tournage '+(b.label||''):b.kind==='seminaire'?'Séminaire':'Mariage',tid:b.tid,g:gi,show:b.kind==='mariage'?D(k).getDay()===6||b.days.length===1:b.kind==='tournage'?i===0||D(k).getDate()===1:true})));
+ loadBlocks().forEach((b,gi)=>b.days.forEach((k,i)=>m.set(k,{type:'man',kind:b.kind,label:b.kind==='tournage'?(b.label&&b.label!=='Tournage'?'Tournage · '+b.label:'Tournage'):b.kind==='seminaire'?'Séminaire':'Mariage',tid:b.tid,g:gi,show:b.kind==='mariage'?D(k).getDay()===6||b.days.length===1:b.kind==='tournage'?i===0||D(k).getDate()===1:true})));
  load().filter(r=>r.statut==='confirmee'&&!isLodg(r.type)).forEach(r=>{const ks=reqKeys(r),st=r.dates&&r.dates.length?new Set(runs(ks).map(x=>x[0])):null;ks.forEach(k=>m.set(k,{type:'conf',kind:r.type,label:r.noms,id:r.id,show:st?st.has(k):r.type==='mariage'?D(k).getDay()===6||ks.length===1:true}))});
  return m}
 const calState={client:null,admin:null};
