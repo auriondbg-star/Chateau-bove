@@ -549,6 +549,7 @@ body.admin>*:not(#admin):not(script):not(style):not(link):not(title):not(meta){d
 .adm-bar a,.adm-bar button.lnk{all:unset;cursor:pointer;color:#EEF0E8;border-bottom:1px solid transparent}
 .adm-bar a:hover,.adm-bar button.lnk:hover{border-bottom-color:#D9C38E}
 .adm-bar a:focus-visible,.adm-bar button.lnk:focus-visible{outline:2px solid #D9C38E;outline-offset:3px}
+.adm-bar a.adm-app{border:0;line-height:0}.adm-bar a.adm-app img{display:block;width:34px;height:34px;border:1px solid rgba(217,195,142,.7);transition:transform .2s}.adm-bar a.adm-app:hover img{transform:scale(1.08)}.adm-bar a.adm-app[hidden]{display:none}
 .login{max-width:420px;margin:72px auto;background:var(--card);padding:36px;display:flex;flex-direction:column;gap:18px}
 .login h2{font-size:2rem}
 .login .hint{font-family:var(--sans);font-size:.8rem;background:var(--buis-soft);padding:12px 14px;line-height:1.5}
@@ -1181,7 +1182,7 @@ footer .mark{color:var(--ink);font-size:1.6rem}
 <div id="admin" hidden>
   <div class="adm-bar wrap"><div class="inner">
     <span class="mark">La Bôve<small>Espace propriétaire</small></span>
-    <nav><a href="/appli">Nouvelle appli</a><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button></nav>
+    <nav><a href="#top">Voir le site</a><button class="lnk" id="logout" type="button" hidden>Se déconnecter</button><a class="adm-app" id="adm-app" href="/appli" title="Ouvrir l'appli La Bôve" aria-label="Ouvrir l'appli La Bôve" hidden><img src="/appli-img/icone-96.png" alt="" width="34" height="34"></a></nav>
   </div></div>
 
   <div class="wrap" id="login-view">
@@ -1851,7 +1852,7 @@ function route(){
  // lien reçu par e-mail : #admin/<event|gite|appart>/<AAAA-MM> ouvre le bon calendrier au bon mois
  const lk=location.hash.match(/^#admin\/(event|gite|appart)\/(\d{4}-\d{2})$/);
  if(lk){scope=lk[1];const sr=document.querySelector('input[name=scope][value='+lk[1]+']');if(sr)sr.checked=true;if(lk[1]==='event')calState.admin=lk[2]+'-01';else gState['admin'+lk[1]]=lk[2]+'-01'}window.scrollTo(0,0);
- const ok=logged();$('login-view').hidden=ok;$('dash-view').hidden=!ok;$('logout').hidden=!ok;
+ const ok=logged();$('login-view').hidden=ok;$('dash-view').hidden=!ok;$('logout').hidden=!ok;$('adm-app').hidden=!ok;
  $('rem-warn').hidden=true;
  $('acc-sec').hidden=!(ok&&role()==='owner');
  if(ok){try{localStorage.setItem('bove-pas-compter','1')}catch(e){}reqs=load();renderDash();if(CLOUD)cloudRefresh();if(role()==='owner')cloudAccess()}else ($('l-email').value?$('l-pass'):$('l-email')).focus();
